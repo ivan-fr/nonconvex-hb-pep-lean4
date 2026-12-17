@@ -1,6 +1,7 @@
 module
 
 public import NonconvexHBPEP.Core
+public import NonconvexHBPEP.SmoothHypoconvex
 public import NonconvexHBPEP.AllNNonconvexHB
 public import NonconvexHBPEP.FinitePEPEngine
 public import NonconvexHBPEP.FiniteNonconvexHB

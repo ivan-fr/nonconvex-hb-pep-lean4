@@ -1,6 +1,7 @@
 module
 
 public import NonconvexHBPEP.Core
+public import NonconvexHBPEP.SmoothHypoconvex
 
 @[expose] public section
 
@@ -711,5 +712,282 @@ theorem slope_mu_m1_10_beats_all_gd :
     (s := ((6139 / 1250000) : ℝ)) (t := ((1510589 / 39062500) : ℝ))
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (fun h => by ring)
+
+/-! ### Exact Crossover Threshold Theorems (`with_lb` and `no_lb`) Across All 5 Regimes -/
+
+/-- Exact crossover threshold (`N₀ = 2089`) for smooth nonconvex clean Heavy-Ball (`μ = -L`):
+for ALL `N ≥ 2089`, the certified Heavy-Ball denominator strictly exceeds optimal constant-GD
+`1 + (8 / (3 √3)) N` (`with_lb`) and `(8 / (3 √3)) N` (`no_lb`), as well as `cGD (-1) h`
+for every `h ≥ 0`. -/
+theorem hb_mu_m1_clean_beats_gd_from_2089 :
+    ∀ N : ℕ, 2089 ≤ N →
+      (1 : ℝ) + (8 / (3 * Real.sqrt 3)) * (N : ℝ) <
+        ((-63859931690772417820939261040063991 / 505442250244988259320155345661200000) : ℝ) +
+          ((77007 / 50000) : ℝ) * (N : ℝ) ∧
+      (8 / (3 * Real.sqrt 3)) * (N : ℝ) <
+        ((-569302181935760677141094606701263991 / 505442250244988259320155345661200000) : ℝ) +
+          ((77007 / 50000) : ℝ) * (N : ℝ) := by
+  have heff : 8 / (3 * Real.sqrt 3) <
+      ((77007 / 50000) : ℝ) -
+        (1 - ((-63859931690772417820939261040063991 / 505442250244988259320155345661200000) : ℝ)) /
+          (2089 : ℝ) := by
+    have hsq : (8 / (3 * Real.sqrt 3)) ^ 2 <
+        (((77007 / 50000) : ℝ) -
+          (1 - ((-63859931690772417820939261040063991 / 505442250244988259320155345661200000) : ℝ)) /
+            (2089 : ℝ)) ^ 2 := by
+      have h3 : (Real.sqrt 3) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+      have hlhs : (8 / (3 * Real.sqrt 3)) ^ 2 = 64 / 27 := by
+        rw [div_pow, mul_pow, h3]; norm_num
+      rw [hlhs]; norm_num
+    nlinarith [Real.sqrt_nonneg 3]
+  intro N hN
+  have hcross := crossover_from_eff_slope (μ := -1)
+    (c₀ := ((-63859931690772417820939261040063991 / 505442250244988259320155345661200000) : ℝ))
+    (c₁ := ((77007 / 50000) : ℝ)) (N₀ := 2089) (by omega) (by norm_num)
+    (fun h hh _ => lt_of_le_of_lt (cGD_m1_le_peak hh) heff)
+    N hN (2 / Real.sqrt 3) (by positivity) (by norm_num)
+  rw [cGD_m1_peak] at hcross
+  refine ⟨hcross.1, ?_⟩
+  have hsub : ((-63859931690772417820939261040063991 / 505442250244988259320155345661200000) : ℝ) - 1 =
+      ((-569302181935760677141094606701263991 / 505442250244988259320155345661200000) : ℝ) := by norm_num
+  linarith [hcross.2, hsub]
+
+/-- Exact crossover threshold (`N₀ = 1918`, `with_lb`) for smooth nonconvex refined Heavy-Ball (`μ = -L`):
+for ALL `N ≥ 1918`, `1 + (8 / (3 √3)) N < c₀_lb + c₁ N`. -/
+theorem hb_mu_m1_opt_beats_gd_with_lb_from_1918 :
+    ∀ N : ℕ, 1918 ≤ N →
+      (1 : ℝ) + (8 / (3 * Real.sqrt 3)) * (N : ℝ) <
+        ((-738264239404053325674886330200302863 / 6129424547170374206179315554375000000) : ℝ) +
+          ((308037 / 200000) : ℝ) * (N : ℝ) := by
+  have heff : 8 / (3 * Real.sqrt 3) <
+      ((308037 / 200000) : ℝ) -
+        (1 - ((-738264239404053325674886330200302863 / 6129424547170374206179315554375000000) : ℝ)) /
+          (1918 : ℝ) := by
+    have hsq : (8 / (3 * Real.sqrt 3)) ^ 2 <
+        (((308037 / 200000) : ℝ) -
+          (1 - ((-738264239404053325674886330200302863 / 6129424547170374206179315554375000000) : ℝ)) /
+            (1918 : ℝ)) ^ 2 := by
+      have h3 : (Real.sqrt 3) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+      have hlhs : (8 / (3 * Real.sqrt 3)) ^ 2 = 64 / 27 := by
+        rw [div_pow, mul_pow, h3]; norm_num
+      rw [hlhs]; norm_num
+    nlinarith [Real.sqrt_nonneg 3]
+  intro N hN
+  have hcross := crossover_from_eff_slope (μ := -1)
+    (c₀ := ((-738264239404053325674886330200302863 / 6129424547170374206179315554375000000) : ℝ))
+    (c₁ := ((308037 / 200000) : ℝ)) (N₀ := 1918) (by omega) (by norm_num)
+    (fun h hh _ => lt_of_le_of_lt (cGD_m1_le_peak hh) heff)
+    N hN (2 / Real.sqrt 3) (by positivity) (by norm_num)
+  rw [cGD_m1_peak] at hcross
+  exact hcross.1
+
+/-- Exact crossover threshold (`N₀ = 1918`, `no_lb`) for smooth nonconvex refined Heavy-Ball (`μ = -L`):
+for ALL `N ≥ 1918`, `(8 / (3 √3)) N < c₀_no + c₁ N`. -/
+theorem hb_mu_m1_opt_beats_gd_no_lb_from_1918 :
+    ∀ N : ℕ, 1918 ≤ N →
+      (8 / (3 * Real.sqrt 3)) * (N : ℝ) <
+        ((-6867688786574427531854201884575302863 / 6129424547170374206179315554375000000) : ℝ) +
+          ((308037 / 200000) : ℝ) * (N : ℝ) := by
+  intro N hN
+  have h1 := hb_mu_m1_opt_beats_gd_with_lb_from_1918 N hN
+  have hsub : ((-738264239404053325674886330200302863 / 6129424547170374206179315554375000000) : ℝ) - 1 =
+      ((-6867688786574427531854201884575302863 / 6129424547170374206179315554375000000) : ℝ) := by norm_num
+  linarith
+
+/-- Exact crossover threshold (`N₀ = 372`) for hypoconvex `μ = -L/2` Heavy-Ball (`with_lb` and `no_lb`),
+strictly beating EVERY constant-GD stepsize `h ∈ [0, 4)` for all `N ≥ 372`. -/
+theorem hb_mu_m1_2_beats_gd_from_372 :
+    ∀ N : ℕ, 372 ≤ N → ∀ h : ℝ, 0 ≤ h → (1 + ((-1 / 2) : ℝ)) * h < 2 →
+      (1 : ℝ) + cGD ((-1 / 2) : ℝ) h * (N : ℝ) <
+        ((-38481843174841871302249284881526859 / 65914410760170213022773536050350000) : ℝ) +
+          ((8971 / 5000) : ℝ) * (N : ℝ) ∧
+      cGD ((-1 / 2) : ℝ) h * (N : ℝ) <
+        ((-104396253935012084325022820931876859 / 65914410760170213022773536050350000) : ℝ) +
+          ((8971 / 5000) : ℝ) * (N : ℝ) := by
+  have heff : ∀ h : ℝ, 0 ≤ h → (1 + ((-1 / 2) : ℝ)) * h < 2 →
+      cGD ((-1 / 2) : ℝ) h <
+        ((8971 / 5000) : ℝ) -
+          (1 - ((-38481843174841871302249284881526859 / 65914410760170213022773536050350000) : ℝ)) /
+            (372 : ℝ) :=
+    gd_cubic_dominance (h₀ := ((157361 / 125000) : ℝ)) (r := ((282361 / 125000) : ℝ))
+      (s := ((785137389418901168552060535657618893 / 239454695339680851996794486432912109375000) : ℝ))
+      (t := ((341973864041149318783268145244672368972469 / 239454695339680851996794486432912109375000000000) : ℝ))
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (fun h => by ring)
+  intro N hN h hh hdom
+  have hcross := crossover_from_eff_slope (μ := (-1 / 2 : ℝ))
+    (c₀ := ((-38481843174841871302249284881526859 / 65914410760170213022773536050350000) : ℝ))
+    (c₁ := ((8971 / 5000) : ℝ)) (N₀ := 372) (by omega) (by norm_num) heff N hN h hh hdom
+  have hsub : ((-38481843174841871302249284881526859 / 65914410760170213022773536050350000) : ℝ) - 1 =
+      ((-104396253935012084325022820931876859 / 65914410760170213022773536050350000) : ℝ) := by norm_num
+  exact ⟨hcross.1, by linarith [hcross.2, hsub]⟩
+
+/-- Exact crossover threshold (`N₀ = 123`) for hypoconvex `μ = -L/4` Heavy-Ball (`with_lb` and `no_lb`),
+strictly beating EVERY constant-GD stepsize `h ∈ [0, 8/3)` for all `N ≥ 123`. -/
+theorem hb_mu_m1_4_beats_gd_from_123 :
+    ∀ N : ℕ, 123 ≤ N → ∀ h : ℝ, 0 ≤ h → (1 + ((-1 / 4) : ℝ)) * h < 2 →
+      (1 : ℝ) + cGD ((-1 / 4) : ℝ) h * (N : ℝ) <
+        ((-4407595575500272316177147 / 3416556196546005783270000) : ℝ) +
+          ((20979 / 10000) : ℝ) * (N : ℝ) ∧
+      cGD ((-1 / 4) : ℝ) h * (N : ℝ) <
+        ((-7824151772046278099447147 / 3416556196546005783270000) : ℝ) +
+          ((20979 / 10000) : ℝ) * (N : ℝ) := by
+  have heff : ∀ h : ℝ, 0 ≤ h → (1 + ((-1 / 4) : ℝ)) * h < 2 →
+      cGD ((-1 / 4) : ℝ) h <
+        ((20979 / 10000) : ℝ) -
+          (1 - ((-4407595575500272316177147 / 3416556196546005783270000) : ℝ)) /
+            (123 : ℝ) :=
+    gd_cubic_dominance (h₀ := ((68913 / 50000) : ℝ)) (r := ((218913 / 100000) : ℝ))
+      (s := ((2704955510443730707890192749 / 140078804058386237114070000000000) : ℝ))
+      (t := ((949447044033364807760556645538163 / 10505910304378967783555250000000000000) : ℝ))
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (fun h => by ring)
+  intro N hN h hh hdom
+  have hcross := crossover_from_eff_slope (μ := (-1 / 4 : ℝ))
+    (c₀ := ((-4407595575500272316177147 / 3416556196546005783270000) : ℝ))
+    (c₁ := ((20979 / 10000) : ℝ)) (N₀ := 123) (by omega) (by norm_num) heff N hN h hh hdom
+  have hsub : ((-4407595575500272316177147 / 3416556196546005783270000) : ℝ) - 1 =
+      ((-7824151772046278099447147 / 3416556196546005783270000) : ℝ) := by norm_num
+  exact ⟨hcross.1, by linarith [hcross.2, hsub]⟩
+
+/-- Exact crossover threshold (`N₀ = 47`) for hypoconvex `μ = -L/10` Heavy-Ball (`with_lb` and `no_lb`),
+strictly beating EVERY constant-GD stepsize `h ∈ [0, 20/9)` for all `N ≥ 47`. -/
+theorem hb_mu_m1_10_beats_gd_from_47 :
+    ∀ N : ℕ, 47 ≤ N → ∀ h : ℝ, 0 ≤ h → (1 + ((-1 / 10) : ℝ)) * h < 2 →
+      (1 : ℝ) + cGD ((-1 / 10) : ℝ) h * (N : ℝ) <
+        ((-62827979775023218397951 / 25246232279049460140000) : ℝ) +
+          ((2561 / 1000) : ℝ) * (N : ℝ) ∧
+      cGD ((-1 / 10) : ℝ) h * (N : ℝ) <
+        ((-88074212054072678537951 / 25246232279049460140000) : ℝ) +
+          ((2561 / 1000) : ℝ) * (N : ℝ) := by
+  have heff : ∀ h : ℝ, 0 ≤ h → (1 + ((-1 / 10) : ℝ)) * h < 2 →
+      cGD ((-1 / 10) : ℝ) h <
+        ((2561 / 1000) : ℝ) -
+          (1 - ((-62827979775023218397951 / 25246232279049460140000) : ℝ)) /
+            (47 : ℝ) :=
+    gd_cubic_dominance (h₀ := ((7681 / 5000) : ℝ)) (r := ((52681 / 25000) : ℝ))
+      (s := ((323451647208392367211873 / 1648017940437950870250000000) : ℝ))
+      (t := ((24136122528898050443709286711 / 37080403659853894580625000000000) : ℝ))
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (fun h => by ring)
+  intro N hN h hh hdom
+  have hcross := crossover_from_eff_slope (μ := (-1 / 10 : ℝ))
+    (c₀ := ((-62827979775023218397951 / 25246232279049460140000) : ℝ))
+    (c₁ := ((2561 / 1000) : ℝ)) (N₀ := 47) (by omega) (by norm_num) heff N hN h hh hdom
+  have hsub : ((-62827979775023218397951 / 25246232279049460140000) : ℝ) - 1 =
+      ((-88074212054072678537951 / 25246232279049460140000) : ℝ) := by norm_num
+  exact ⟨hcross.1, by linarith [hcross.2, hsub]⟩
+
+/-! ### End-to-End First-Principles Master Theorems (Zero Interpolation or `h_lb` Hypotheses) -/
+
+/-- **End-to-End First-Principles Smooth Nonconvex Heavy-Ball Theorem (Refined `μ = -L`)**:
+Assumes ONLY Fréchet differentiability `HasGradAt`, `L`-Lipschitz gradient `‖g x - g y‖ ≤ L ‖x - y‖`,
+lower boundedness `∀ z, f_star ≤ f z`, and the Heavy-Ball recursion (NO `SmoothHypoconvexInterp`
+hypothesis and NO `h_lb` hypothesis). Proves BOTH the universal `N ≥ 2` convergence bound AND
+strict domination over optimal constant-stepsize GD `1 + (8 / (3 √3)) N` for all `N ≥ 1918`. -/
+theorem all_n_hb_mu_m1_opt_from_lipschitzGrad {L : ℝ} (hL : 0 < L)
+    (f : E → ℝ) (g : E → E) (x : ℕ → E) (f_star : ℝ)
+    (hgrad : ∀ z : E, HasGradAt f (g z) z)
+    (hlip : ∀ u v : E, ‖g u - g v‖ ≤ L * ‖u - v‖)
+    (hinf : ∀ z : E, f_star ≤ f z)
+    (h_hb : IsConstHeavyBall L ((2877 / 2500) : ℝ) ((2877 / 2500) : ℝ) ((793 / 50000) : ℝ) g x) :
+    (∀ N : ℕ, 2 ≤ N → ∃ k : ℕ, k ≤ N ∧
+      ‖g (x k)‖ ^ 2 ≤
+        (2 * L / (((-738264239404053325674886330200302863 / 6129424547170374206179315554375000000) : ℝ) +
+          ((308037 / 200000) : ℝ) * (N : ℝ))) * (f (x 0) - f_star)) ∧
+    (∀ N : ℕ, 1918 ≤ N →
+      (1 : ℝ) + (8 / (3 * Real.sqrt 3)) * (N : ℝ) <
+        ((-738264239404053325674886330200302863 / 6129424547170374206179315554375000000) : ℝ) +
+          ((308037 / 200000) : ℝ) * (N : ℝ)) := by
+  have h_interp : ∀ i j : ℕ, SmoothHypoconvexInterp (((-1 : ℚ) : ℝ) * L) L f g (x i) (x j) := by
+    intro i j
+    simpa using lipschitzGrad_imp_smoothNonconvexInterp hL hgrad hlip (x i) (x j)
+  have h_lb : ∀ k : ℕ, (1 / (2 * L)) * ‖g (x k)‖ ^ 2 ≤ f (x k) - f_star :=
+    fun k => lipschitzGrad_global_lb hL hgrad hlip hinf (x k)
+  exact ⟨all_n_hb_mu_m1_opt_with_lb hL f g x f_star h_interp h_lb h_hb,
+         hb_mu_m1_opt_beats_gd_with_lb_from_1918⟩
+
+/-- **End-to-End First-Principles Smooth Nonconvex Heavy-Ball Theorem (Clean Rational `μ = -L`)**:
+Assumes ONLY `HasGradAt`, `L`-Lipschitz gradient, `∀ z, f_star ≤ f z`, and constant Heavy-Ball
+`(α, β) = (23/20, 1/50)`. Proves the universal `N ≥ 2` convergence bound AND strict domination
+over optimal constant-stepsize GD for all `N ≥ 2089`. -/
+theorem all_n_hb_mu_m1_clean_from_lipschitzGrad {L : ℝ} (hL : 0 < L)
+    (f : E → ℝ) (g : E → E) (x : ℕ → E) (f_star : ℝ)
+    (hgrad : ∀ z : E, HasGradAt f (g z) z)
+    (hlip : ∀ u v : E, ‖g u - g v‖ ≤ L * ‖u - v‖)
+    (hinf : ∀ z : E, f_star ≤ f z)
+    (h_hb : IsConstHeavyBall L ((23 / 20) : ℝ) ((23 / 20) : ℝ) ((1 / 50) : ℝ) g x) :
+    (∀ N : ℕ, 2 ≤ N → ∃ k : ℕ, k ≤ N ∧
+      ‖g (x k)‖ ^ 2 ≤
+        (2 * L / (((-63859931690772417820939261040063991 / 505442250244988259320155345661200000) : ℝ) +
+          ((77007 / 50000) : ℝ) * (N : ℝ))) * (f (x 0) - f_star)) ∧
+    (∀ N : ℕ, 2089 ≤ N →
+      (1 : ℝ) + (8 / (3 * Real.sqrt 3)) * (N : ℝ) <
+        ((-63859931690772417820939261040063991 / 505442250244988259320155345661200000) : ℝ) +
+          ((77007 / 50000) : ℝ) * (N : ℝ)) := by
+  have h_interp : ∀ i j : ℕ, SmoothHypoconvexInterp (((-1 : ℚ) : ℝ) * L) L f g (x i) (x j) := by
+    intro i j
+    simpa using lipschitzGrad_imp_smoothNonconvexInterp hL hgrad hlip (x i) (x j)
+  have h_lb : ∀ k : ℕ, (1 / (2 * L)) * ‖g (x k)‖ ^ 2 ≤ f (x k) - f_star :=
+    fun k => lipschitzGrad_global_lb hL hgrad hlip hinf (x k)
+  exact ⟨all_n_hb_mu_m1_clean_with_lb hL f g x f_star h_interp h_lb h_hb,
+         fun N hN => (hb_mu_m1_clean_beats_gd_from_2089 N hN).1⟩
+
+/-- **End-to-End First-Principles Hypoconvex Heavy-Ball Theorem (`μ = -L/2`)**:
+Assumes ONLY `HasGradAt`, convexity of `f + (L/4)‖·‖²` and `(L/2)‖·‖² - f`, `∀ z, f_star ≤ f z`,
+and constant Heavy-Ball `(α, β) = (5/4, 7/200)`. -/
+theorem all_n_hb_mu_m1_2_from_differentiable {L : ℝ} (hL : 0 < L)
+    (f : E → ℝ) (g : E → E) (x : ℕ → E) (f_star : ℝ)
+    (hgrad : ∀ z : E, HasGradAt f (g z) z)
+    (hlower : ConvexOn ℝ Set.univ (fun z => f z - (((-1 / 2 : ℝ) * L) / 2) * ‖z‖ ^ 2))
+    (hupper : ConvexOn ℝ Set.univ (fun z => (L / 2) * ‖z‖ ^ 2 - f z))
+    (hinf : ∀ z : E, f_star ≤ f z)
+    (h_hb : IsConstHeavyBall L ((5 / 4) : ℝ) ((5 / 4) : ℝ) ((7 / 200) : ℝ) g x) :
+    ∀ N : ℕ, 2 ≤ N → ∃ k : ℕ, k ≤ N ∧
+      ‖g (x k)‖ ^ 2 ≤
+        (2 * L / (((-38481843174841871302249284881526859 / 65914410760170213022773536050350000) : ℝ) +
+          ((8971 / 5000) : ℝ) * (N : ℝ))) * (f (x 0) - f_star) :=
+  all_n_hb_mu_m1_2_with_lb hL f g x f_star
+    (fun i j => smoothHypoconvex_imp_interp (by linarith) hgrad hlower hupper (x i) (x j))
+    (fun k => smoothHypoconvex_global_lb hL hgrad hupper hinf (x k))
+    h_hb
+
+/-- **End-to-End First-Principles Hypoconvex Heavy-Ball Theorem (`μ = -L/4`)**:
+Assumes ONLY `HasGradAt`, convexity of `f + (L/8)‖·‖²` and `(L/2)‖·‖² - f`, `∀ z, f_star ≤ f z`,
+and constant Heavy-Ball `(α, β) = (34/25, 31/500)`. -/
+theorem all_n_hb_mu_m1_4_from_differentiable {L : ℝ} (hL : 0 < L)
+    (f : E → ℝ) (g : E → E) (x : ℕ → E) (f_star : ℝ)
+    (hgrad : ∀ z : E, HasGradAt f (g z) z)
+    (hlower : ConvexOn ℝ Set.univ (fun z => f z - (((-1 / 4 : ℝ) * L) / 2) * ‖z‖ ^ 2))
+    (hupper : ConvexOn ℝ Set.univ (fun z => (L / 2) * ‖z‖ ^ 2 - f z))
+    (hinf : ∀ z : E, f_star ≤ f z)
+    (h_hb : IsConstHeavyBall L ((34 / 25) : ℝ) ((34 / 25) : ℝ) ((31 / 500) : ℝ) g x) :
+    ∀ N : ℕ, 2 ≤ N → ∃ k : ℕ, k ≤ N ∧
+      ‖g (x k)‖ ^ 2 ≤
+        (2 * L / (((-4407595575500272316177147 / 3416556196546005783270000) : ℝ) +
+          ((20979 / 10000) : ℝ) * (N : ℝ))) * (f (x 0) - f_star) :=
+  all_n_hb_mu_m1_4_with_lb hL f g x f_star
+    (fun i j => smoothHypoconvex_imp_interp (by linarith) hgrad hlower hupper (x i) (x j))
+    (fun k => smoothHypoconvex_global_lb hL hgrad hupper hinf (x k))
+    h_hb
+
+/-- **End-to-End First-Principles Hypoconvex Heavy-Ball Theorem (`μ = -L/10`)**:
+Assumes ONLY `HasGradAt`, convexity of `f + (L/20)‖·‖²` and `(L/2)‖·‖² - f`, `∀ z, f_star ≤ f z`,
+and constant Heavy-Ball `(α, β) = (38/25, 1/10)`. -/
+theorem all_n_hb_mu_m1_10_from_differentiable {L : ℝ} (hL : 0 < L)
+    (f : E → ℝ) (g : E → E) (x : ℕ → E) (f_star : ℝ)
+    (hgrad : ∀ z : E, HasGradAt f (g z) z)
+    (hlower : ConvexOn ℝ Set.univ (fun z => f z - (((-1 / 10 : ℝ) * L) / 2) * ‖z‖ ^ 2))
+    (hupper : ConvexOn ℝ Set.univ (fun z => (L / 2) * ‖z‖ ^ 2 - f z))
+    (hinf : ∀ z : E, f_star ≤ f z)
+    (h_hb : IsConstHeavyBall L ((38 / 25) : ℝ) ((38 / 25) : ℝ) ((1 / 10) : ℝ) g x) :
+    ∀ N : ℕ, 2 ≤ N → ∃ k : ℕ, k ≤ N ∧
+      ‖g (x k)‖ ^ 2 ≤
+        (2 * L / (((-62827979775023218397951 / 25246232279049460140000) : ℝ) +
+          ((2561 / 1000) : ℝ) * (N : ℝ))) * (f (x 0) - f_star) :=
+  all_n_hb_mu_m1_10_with_lb hL f g x f_star
+    (fun i j => smoothHypoconvex_imp_interp (by linarith) hgrad hlower hupper (x i) (x j))
+    (fun k => smoothHypoconvex_global_lb hL hgrad hupper hinf (x k))
+    h_hb
 
 end NonconvexHBPEP

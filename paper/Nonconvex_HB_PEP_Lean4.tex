@@ -13,7 +13,7 @@
 \emergencystretch=2em
 
 \hypersetup{
-  pdftitle={Nonconvex and Hypoconvex Heavy-Ball Strictly Beats Optimal Gradient Descent for All N >= 2: Exact Rational SOS Certificates and Pure-Kernel Lean 4 Formalization},
+  pdftitle={Constant Heavy-Ball Improves the Optimal Asymptotic Slope of Constant-Stepsize Gradient Descent on Nonconvex and Hypoconvex Functions},
   pdfauthor={Ivan Besevic},
   pdfsubject={Applied Mathematics, Optimization, Formal Verification},
   pdfkeywords={Heavy-Ball momentum, Performance Estimation Problem, Nonconvex optimization, Hypoconvex optimization, Sum-of-Squares certificates, Lean 4}
@@ -36,12 +36,12 @@
 \newcommand{\inner}[2]{\langle #1, #2 \rangle}
 \newcommand{\norm}[1]{\|#1\|}
 
-\title[Nonconvex Heavy-Ball Beats Optimal GD for All $N \ge 2$]{Nonconvex and Hypoconvex Heavy-Ball Strictly Beats Optimal Gradient Descent for All $N \ge 2$: Exact Rational SOS Certificates and Pure-Kernel Lean~4 Formalization}
+\title[Constant Heavy-Ball Improves Optimal Nonconvex GD Slope]{Constant Heavy-Ball Improves the Optimal Asymptotic Slope of Constant-Stepsize Gradient Descent on Nonconvex and Hypoconvex Functions}
 
 \author{Ivan Be\v{s}evi\'{c}}
 \address{Independent Researcher}
 \email{b.ivan.fr@gmail.com}
-\thanks{ORCID: \href{https://orcid.org/0009-0004-4124-1465}{0009-0004-4124-1465}. All 46 exact rational certificates, triple-independent zero-float verifiers (Python, Julia, C99), and pure-kernel Lean~4.37.0 + Mathlib v4.37.0 formal proofs are publicly archived with reproducible SHA-256 checksums.}
+\thanks{Version 1.1.0. ORCID: \href{https://orcid.org/0009-0004-4124-1465}{0009-0004-4124-1465}. All 46 exact rational certificates, triple-independent zero-float verifiers (Python, Julia, C99), and pure-kernel Lean~4.37.0 + Mathlib v4.37.0 formal proofs (67 audited theorems) are publicly archived with reproducible SHA-256 checksums.}
 
 \subjclass[2020]{90C25, 90C26, 90C30, 68V20}
 \keywords{Polyak Heavy-Ball, Performance Estimation Problem, nonconvex optimization, hypoconvex optimization, Lyapunov functions, sum-of-squares certificates, Lean 4}
@@ -49,16 +49,16 @@
 \begin{document}
 
 \begin{abstract}
-Classical one-step descent analyses of $L$-smooth nonconvex minimization suggest that Polyak's Heavy-Ball momentum ($\beta > 0$) degrades worst-case stationarity guarantees relative to memoryless gradient descent, whose exact minimax asymptotic slope on $\Fclass_{-L,L}$ is $c_{\mathrm{GD}}(-1) = 8/(3\sqrt{3}) \approx 1.53960072$. We refute this barrier for \emph{all} horizons $N \ge 2$ and on \emph{every} real inner product space $E$. By coupling the two-step non-consecutive interpolation inequality $Q_{k+1,k-1}^{\mu,L} \ge 0$ of Taylor--Hendrickx--Glineur with a shift-invariant $3\times 3$ positive definite Lyapunov potential on $(x_k - x_{k-1}, \nabla f(x_{k-1}), \nabla f(x_k))$, we construct exact rational Sum-of-Squares (SOS) certificates proving that constant Heavy-Ball strictly beats the exact minimax optimal gradient descent slope for \emph{all} $N \ge 2$ across smooth nonconvex ($\mu = -L$) and hypoconvex ($\mu \in \{-L/2, -L/4, -L/10\}$) function classes. For $\mu = -L$, the clean rational schedule $(\alpha, \beta) = (\frac{23}{20}, \frac{1}{50})$ achieves $c_1 = \frac{77007}{50000} = 1.540140 > \frac{8}{3\sqrt{3}}$ ($+0.03503\%$, proved over $\Q$ via $c_1^2 - \frac{64}{27} = \frac{112107323}{67500000000} > 0$), refined to $+0.03795\%$ at $(\frac{2877}{2500}, \frac{793}{50000})$; in the hypoconvex regime, the certified all-$N$ gains reach $+0.238\%$ ($\mu = -L/2$), $+0.901\%$ ($\mu = -L/4$), and $+3.049\%$ ($\mu = -L/10$).
+Classical one-step descent analyses of $L$-smooth nonconvex minimization suggest that Polyak's Heavy-Ball momentum ($\beta > 0$) degrades worst-case stationarity guarantees relative to memoryless gradient descent, whose exact minimax asymptotic slope on $\Fclass_{-L,L}$ is $c_{\mathrm{GD}}^\star(-1) = 8/(3\sqrt{3}) \approx 1.53960072$. We refute this asymptotic barrier on \emph{every} real inner product space $E$. By coupling the two-step non-consecutive interpolation inequality $Q_{k+1,k-1}^{\mu,L} \ge 0$ of Taylor--Hendrickx--Glineur with a shift-invariant $3\times 3$ positive definite Lyapunov potential on $(x_k - x_{k-1}, \nabla f(x_{k-1}), \nabla f(x_k))$, we construct exact rational Sum-of-Squares (SOS) certificates yielding valid complexity bounds for \emph{all} horizons $N \ge 2$ whose asymptotic slope $c_1$ strictly exceeds $c_{\mathrm{GD}}^\star(\mu)$ across smooth nonconvex ($\mu = -L$) and hypoconvex ($\mu \in \{-L/2, -L/4, -L/10\}$) function classes. For $\mu = -L$, the clean rational schedule $(\alpha, \beta) = (\frac{23}{20}, \frac{1}{50})$ achieves $c_1 = \frac{77007}{50000} = 1.540140 > \frac{8}{3\sqrt{3}}$ ($+0.03503\%$, proved over $\Q$ via $c_1^2 - \frac{64}{27} = \frac{112107323}{67500000000} > 0$), refined to $+0.03795\%$ at $(\frac{2877}{2500}, \frac{793}{50000})$; in the hypoconvex regime, the certified asymptotic slope gains reach $+0.238\%$ ($\mu = -L/2$), $+0.901\%$ ($\mu = -L/4$), and $+3.049\%$ ($\mu = -L/10$). Because the shift-invariant Lyapunov intercepts satisfy $c_0^{\mathrm{lb}} < 1$, we formally prove exact integer crossover thresholds $N_0(\mu/L) \in \{2{,}089,\; 1{,}918,\; 372,\; 123,\; 47\}$ above which the Heavy-Ball bound strictly dominates optimal constant-stepsize gradient descent for every $N \ge N_0$ under both lower-bound conventions, while finite-horizon PEP certificates independently establish strict domination for $N \in \{2,3,4,5,6\}$ (leaving the finite intermediate window $N \in [7, N_0 - 1]$ open for boundary-coupled certificates).
 
-In the second part of the paper, we complement recent recursive convex time-varying Heavy-Ball (TV-HB) constructions by establishing 41 finite-$N$ exact rational PEP SOS certificates covering: (i) finite-$N$ nonconvex Heavy-Ball ($N = 2,\dots,6$) under both global descent lower-bound conventions; (ii) direct unconstrained smooth convex TV-HB ($N = 2,\dots,8$, no gradient extrapolation $y_k$), beating optimal plain gradient descent (\texttt{OBS-F}) by $-24.99\%$ at $N = 8$ (empirical exponent $p \approx 1.385 > \log_2(1+\sqrt{2})$), last-iterate gradient norm ($-23.35\%$ at $N=5$), and strongly convex $\kappa = 10$ TV-HB ($-37.91\%$ vs.\ optimal GD and $-92.90\%$ vs.\ constant GD at $N = 5$); (iii) non-Silver convex gradient-norm schedules, strongly convex gradient contraction, and simultaneous anytime convex GD schedules ($w_k = k^{1.2}$); and (iv) exact quartic minimal polynomials over $\Z[x]$ for the $N=2$ optimal schedules of TV-HB, \texttt{OBS-F}, and gradient-norm GD. All five all-$N$ theorems, eight flagship finite-$N$ theorems (including $N=8$ smooth convex TV-HB), and all nine $N=2$ algebraic root theorems are formally verified end-to-end in pure-kernel Lean~4.37.0 + Mathlib v4.37.0 (zero \texttt{sorry}, zero \texttt{native\_decide}, strictly \texttt{[propext, Classical.choice, Quot.sound]}), and all 46 exact rational JSON certificates are independently audited by three zero-float verifiers in Python, Julia, and strict C99.
+In the second part of the paper, we establish 41 finite-$N$ exact rational PEP SOS certificates covering: (i)~all 10 finite-horizon smooth nonconvex Heavy-Ball bounds ($N = 2,\dots,6$, both \texttt{with\_lb} and \texttt{no\_lb}); (ii)~finite-horizon ($N \le 8$) unconstrained smooth convex time-varying Heavy-Ball (\texttt{TV-HB}, no gradient extrapolation $y_k$), improving upon optimal plain gradient descent (\texttt{OBS-F}) by $-24.99\%$ at $N = 8$, last-iterate gradient norm by $-23.35\%$ at $N = 5$, and strongly convex $\kappa = 10$ optimal GD by $-37.91\%$ at $N = 5$; (iii)~non-Silver convex gradient-norm schedules, strongly convex gradient contraction, and simultaneous anytime convex GD schedules ($w_k = k^{1.2}$); and (iv)~exact minimal polynomials over $\Q[X]$ for the analytical $N=2$ optimality-system roots of \texttt{TV-HB}, \texttt{OBS-F}, and gradient-norm GD, together with pure-kernel irreducibility proofs over $\Q[X]$. In Lean~4.37.0 + Mathlib v4.37.0, we derive both the Taylor--Hendrickx--Glineur interpolation inequality and the global descent lower bound from first principles (Mathlib Fr\'echet differentiability and Lipschitz gradient / quadratic convexity), and formally verify 20 flagship certificates (100\% of all 5 all-$N$ theorems, 100\% of all 10 finite-$N$ nonconvex theorems, and 5 finite-$N$ convex/strongly-convex \texttt{TV-HB} theorems) plus 18 algebraic root and irreducibility theorems---67 audited master theorems depending strictly on \texttt{[propext, Classical.choice, Quot.sound]}. All 46 JSON certificates are audited by three independent zero-float verifiers in Python, Julia, and strict C99, with automated Lean and LaTeX synchronization guards.
 \end{abstract}
 
 \maketitle
 
 \section{Introduction}
 
-Let $(E, \inner{\cdot}{\cdot})$ be an arbitrary real inner product space, and let $L > 0$ and $\mu \in [-L, L)$. Following Taylor, Hendrickx, and Glineur~\cite{THG2017}, a differentiable function $f \colon E \to \R$ with gradient map $g = \nabla f \colon E \to E$ belongs to the smooth (hypo)convex class $\Fclass_{\mu, L}(E)$ if and only if every ordered pair $(x, y) \in E \times E$ satisfies the exact interpolation inequality
+Let $(E, \inner{\cdot}{\cdot})$ be an arbitrary real inner product space, and let $L > 0$ and $\mu \in [-L, L)$. Following Taylor, Hendrickx, and Glineur~\cite{THG2017}, a Fr\'echet-differentiable function $f \colon E \to \R$ with gradient map $g = \nabla f \colon E \to E$ belongs to the smooth (hypo)convex class $\Fclass_{\mu, L}(E)$---meaning $z \mapsto f(z) - \frac{\mu}{2}\norm{z}^2$ and $z \mapsto \frac{L}{2}\norm{z}^2 - f(z)$ are convex (equivalently, $\norm{g(x) - g(y)} \le L\norm{x - y}$ when $\mu = -L$)---if and only if every ordered pair $(x, y) \in E \times E$ satisfies the exact interpolation inequality
 \begin{equation}\label{eq:interp}
 \begin{aligned}
   Q_{x,y}^{\mu, L}(f, g)
@@ -87,21 +87,21 @@ The Performance Estimation Problem (PEP) framework of Drori and Teboulle~\cite{D
       1 + N \cdot \frac{8}{3\sqrt{3}} & (\text{assuming } f(x_k) - f_\star \ge \frac{1}{2L}\norm{g(x_k)}^2),
     \end{cases}
   \end{align*}
-  and derived the exact one-step optimal GD slope $c_{\mathrm{GD}}(\mu)$ for hypoconvex $\mu \in (-L, 0)$ via a cubic optimality equation. In our independent numerical verification, variable-stepsize memoryless GD on $\Fclass_{-L,L}$ collapses to $h_k \equiv \frac{2}{\sqrt{3}}$ to 8 digits for $N = 2,\dots,5$: breaking the $8/(3\sqrt{3})$ barrier genuinely requires momentum.
+  and derived the exact one-step optimal GD slope $c_{\mathrm{GD}}^\star(\mu)$ for hypoconvex $\mu \in (-L, 0)$ via a cubic optimality equation. In our independent numerical verification, variable-stepsize memoryless GD on $\Fclass_{-L,L}$ collapses to $h_k \equiv \frac{2}{\sqrt{3}}$ to 8 digits for $N = 2,\dots,5$: breaking the $8/(3\sqrt{3})$ barrier genuinely requires momentum.
   \item \textbf{Smooth and strongly convex plain GD.} Altschuler and Parrilo~\cite{AP2023a,AP2023b} proved that the recursive Silver stepsize schedule achieves the accelerated rate $O(N^{-\log_2(1+\sqrt{2})})$ ($\log_2(1+\sqrt{2}) \approx 1.27155$) for plain GD without momentum; Das Gupta, Van Parys, and Ryu~\cite{DVPR2024} synthesized finite-$N$ schedules via branch-and-bound PEP; Grimmer, Shu, and Wang~\cite{GSW2025} introduced the conjectured minimax-optimal \texttt{OBS-F}/\texttt{OBS-G}/\texttt{OBS-S} schedules; and Jeong and Hong~\cite{JH2026} proved the Silver exponent $p_S = \log_2(1+\sqrt{2})$ sharp for plain GD. Anytime schedules were developed by Zhang, Lee, Du, and Chen~\cite{ZLDC2025} and subsequent works~\cite{TFZH2026,JCY2026}, while strongly convex non-quadratic schedules were analyzed by Altschuler--Parrilo~\cite{AP2023a}, Ye--Liu~\cite{YL2026}, and Zhang--Jiang~\cite{ZJ2026}.
   \item \textbf{Heavy-Ball momentum.} Goujaud, Taylor, and Dieuleveut~\cite{GTD2025} proved that \emph{constant} Heavy-Ball fails to accelerate globally on $\Fclass_{\mu, L}$ ($\mu > 0$). Very recently, a 2026 preprint by QEDCore~\cite{QEDCore2026} independently demonstrated that recursive \emph{time-varying} Heavy-Ball schedules achieve certified constant-factor improvements over Silver schedules in smooth convex and strongly convex optimization.
 \end{itemize}
 
-\subsection{Contributions}
+\subsection{Contributions and Precise Scope}
 
-Our work establishes two main advances and backs every single theorem with machine-checked pure-kernel Lean~4.37.0 proofs and triple-independent zero-float verifiers:
+Our work establishes three main advances and backs them with first-principles pure-kernel Lean~4.37.0 proofs and triple-independent zero-float verifiers:
 \begin{enumerate}
-  \item \textbf{Brand-New All-$N$ Nonconvex \& Hypoconvex Heavy-Ball Theorems (Theorem~\ref{thm:all_n_hb}).} We prove for the first time that \emph{constant} Heavy-Ball strictly beats the exact minimax optimal gradient descent asymptotic slope on $\Fclass_{\mu,L}$ for \emph{all} $N \ge 2$ on \emph{any} real inner product space $E$, across $\mu/L \in \{-1, -\frac{1}{2}, -\frac{1}{4}, -\frac{1}{10}\}$. Why classical analyses missed this for six decades is structurally transparent: under consecutive one-step inequalities $Q_{k,k+1} \ge 0$ alone, momentum $\beta > 0$ strictly worsens worst-case bounds, whereas coupling the \emph{non-consecutive two-step interpolation inequality} $Q_{k+1,k-1}^{\mu,L} \ge 0$ ($\lambda_{2,0} > 0$) with a shift-invariant $3\times 3$ positive definite quadratic Lyapunov potential unlocks a strict asymptotic improvement for every $N \ge 2$.
-  \item \textbf{Direct Unconstrained Super-Silver \texttt{TV-HB}, Non-Silver/Anytime Certificates, and Exact Algebraic Minimal Polynomials (Theorems~\ref{thm:finite_nc}, \ref{thm:tvhb}, \ref{thm:alg_roots}).} Complementing the recursive schedules of~\cite{QEDCore2026}, we synthesize direct unconstrained \texttt{TV-HB} schedules with exact rational SOS certificates reaching $-24.99\%$ vs.\ \texttt{OBS-F} already at $N = 8$ (smooth convex $f$-gap, empirical exponent $p \approx 1.385 > p_S$), $-23.35\%$ vs.\ optimal GD at $N = 5$ ($g$-norm), and $-37.91\%$ vs.\ optimal GD ($-92.90\%$ vs.\ constant GD) at $N = 5$ for strongly convex $\kappa = 10$. We further certify finite-$N$ nonconvex Heavy-Ball ($N=2,\dots,6$, both \texttt{with\_lb} and \texttt{no\_lb}), non-Silver convex GD gradient-norm schedules ($N = 2,4,5,6$), strongly convex gradient-to-gradient contraction ($N = 2,\dots,5$), simultaneous anytime convex GD prefixes ($w_k = k^{1.2}$, $k = 1,\dots,4$), and exact quartic minimal polynomials over $\Z[x]$ for the $N=2$ optimal schedules.
-  \item \textbf{Pure-Kernel Lean~4.37.0 Formalization and Zero-Float Certification.} Using a compact \emph{Cholesky plus Symmetric Diagonally Dominant (SDD) residual} exact rational positivity lemma in Lean~4, we formalize all 5 all-$N$ theorems, 8 flagship finite-$N$ Hilbert-space theorems (up to $10\times 10$ Gram matrices at $N=8$), and all 9 $N=2$ algebraic root theorems in pure-kernel Lean~4.37.0 + Mathlib v4.37.0 (zero \texttt{sorry}, zero \texttt{native\_decide}, and strictly the axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). All 46 exact rational JSON certificates are additionally verified without floating-point arithmetic by three independent verifiers in Python (\texttt{fractions.Fraction}), Julia (\texttt{Rational\{BigInt\}}), and strict C99 (arbitrary-precision \texttt{BigInt} and exact fraction-free Bareiss elimination).
+  \item \textbf{All-$N$ Nonconvex \& Hypoconvex Heavy-Ball Slope Improvement and Exact Crossovers (Theorem~\ref{thm:all_n_hb}).} We prove that \emph{constant} Heavy-Ball achieves a valid worst-case bound for \emph{all} $N \ge 2$ on \emph{any} real inner product space $E$ whose asymptotic slope $c_1$ strictly exceeds the exact minimax optimal constant-stepsize gradient descent slope $c_{\mathrm{GD}}^\star(\mu)$ across $\mu/L \in \{-1, -\frac{1}{2}, -\frac{1}{4}, -\frac{1}{10}\}$. Why classical analyses missed this is structurally transparent: under consecutive one-step inequalities $Q_{k,k+1} \ge 0$ alone, momentum $\beta > 0$ worsens worst-case bounds, whereas coupling the \emph{non-consecutive two-step interpolation inequality} $Q_{k+1,k-1}^{\mu,L} \ge 0$ ($\lambda_{2,0} > 0$) with a shift-invariant $3\times 3$ positive definite quadratic Lyapunov potential unlocks a strictly larger asymptotic slope.
+  \item \textbf{Explicit Finite-Horizon vs.\ Asymptotic Scope.} Because the shift-invariant Lyapunov intercepts satisfy $c_0^{\mathrm{lb}} < 1$ (and $c_0^{\mathrm{no}} = c_0^{\mathrm{lb}} - 1 < 0$), strict finite-$N$ domination of the bound denominator $c_0 + c_1 N$ over optimal constant-stepsize GD holds for every $N \ge N_0(\mu/L)$, where we formally prove exact tightest integer crossover thresholds $N_0 \in \{2{,}089,\; 1{,}918,\; 372,\; 123,\; 47\}$ (Table~\ref{tab:all_n}). Independently, finite-horizon PEP certificates prove strict domination for all $N \in \{2,3,4,5,6\}$ under both \texttt{with\_lb} and \texttt{no\_lb} (Theorem~\ref{thm:finite_nc}). The finite intermediate range $N \in [7, N_0 - 1]$ (e.g., $[7, 1{,}917]$ for refined $\mu = -L$) remains open for boundary-coupled certificates; we verify numerically that terminal-step SDP optimization on the fixed shift-invariant Lyapunov potential lifts $c_0^{\mathrm{lb}}$ at most to $\approx 0.888 < 1$.
+  \item \textbf{Finite-Horizon ($N \le 8$) Convex/Strongly-Convex \texttt{TV-HB}, First-Principles Lean~4 Proofs, and Exact Irreducibility (Theorems~\ref{thm:finite_nc}, \ref{thm:tvhb}, \ref{thm:alg_roots}, \ref{thm:first_principles}).} Complementing~\cite{QEDCore2026}, we certify finite-horizon ($N \le 8$) unconstrained \texttt{TV-HB} schedules achieving $-24.99\%$ vs.\ \texttt{OBS-F} at $N = 8$ (smooth convex $f$-gap), $-23.35\%$ vs.\ optimal GD at $N = 5$ ($g$-norm), and $-37.91\%$ vs.\ optimal GD ($-92.90\%$ vs.\ constant GD) at $N = 5$ for $\kappa = 10$; we emphasize that these are certified \emph{finite-horizon} ($N \le 8$) improvements and do not constitute an asymptotic rate-exponent proof. In Lean~4.37.0 + Mathlib v4.37.0, we derive \eqref{eq:interp} and the global descent lower bound $f(x) - f_\star \ge \frac{1}{2L}\norm{g(x)}^2$ from first principles (Mathlib Fr\'echet differentiability + Lipschitz gradient / quadratic convexity), expand Lean coverage to all 10 finite-$N$ nonconvex certificates (20/46 total certificates formalized in Lean~4, 46/46 triple-verified in Python, Julia, and C99), and prove exact irreducibility over $\Q[X]$ for all 9 analytical $N = 2$ minimal polynomials.
 \end{enumerate}
 
-\section{Main Result I: All-$N$ Nonconvex and Hypoconvex Heavy-Ball Beats Optimal GD}\label{sec:all_n}
+\section{Main Result I: Constant Heavy-Ball Improves the Optimal Nonconvex and Hypoconvex GD Slope}\label{sec:all_n}
 
 \subsection{Exact Constant-GD Minimax Baseline}
 
@@ -109,7 +109,7 @@ For any $\mu \in [-1, 0)$ (normalized to $L = 1$ by rescaling $f \mapsto f/L$, $
 \begin{equation}\label{eq:cgd}
   c_{\mathrm{GD}}(h; \mu) := \frac{h\bigl(4 - 2(1+\mu)h + \mu h^2\bigr)}{2 - (1+\mu)h}, \qquad h \in \Bigl(0, \frac{2}{1+\mu}\Bigr).
 \end{equation}
-At $\mu = -1$, \eqref{eq:cgd} simplifies to $c_{\mathrm{GD}}(h; -1) = 2h - \frac{1}{2}h^3$, uniquely maximized at $h^\star = 2/\sqrt{3}$ with peak value $c_{\mathrm{GD}}^\star(-1) = \frac{8}{3\sqrt{3}} \approx 1.5396007178$. For $\mu \in (-1, 0)$, the maximum $c_{\mathrm{GD}}^\star(\mu) = \max_{h \in (0, 2/(1+\mu))} c_{\mathrm{GD}}(h; \mu)$ equals $1.78993838$ ($\mu = -1/2$), $2.07916048$ ($\mu = -1/4$), and $2.48523217$ ($\mu = -1/10$).
+At $\mu = -1$, \eqref{eq:cgd} simplifies to $c_{\mathrm{GD}}(h; -1) = 2h - \frac{1}{2}h^3$, uniquely maximized at $h^\star = 2/\sqrt{3}$ with peak value $c_{\mathrm{GD}}^\star(-1) = \frac{8}{3\sqrt{3}} \approx 1.5396007178$ (proved algebraically via $\frac{8}{3\sqrt{3}} - (2h - \frac{1}{2}h^3) = \frac{1}{2}(h + \frac{4}{\sqrt{3}})(h - \frac{2}{\sqrt{3}})^2 \ge 0$ in \texttt{Core.lean}). For $\mu \in (-1, 0)$, the maximum $c_{\mathrm{GD}}^\star(\mu) = \max_{h \in (0, 2/(1+\mu))} c_{\mathrm{GD}}(h; \mu)$ equals $1.78993838$ ($\mu = -1/2$), $2.07916048$ ($\mu = -1/4$), and $2.48523217$ ($\mu = -1/10$).
 
 \subsection{Shift-Invariant $3\times 3$ Lyapunov Potential}
 
@@ -138,18 +138,15 @@ At the initial step $k = 1$, since $d_1 = x_1 - x_0 = -\alpha g_0$, the $2\times
 \end{equation}
 Summing \eqref{eq:telescope} over $k = 1, \dots, N - 1$ for any $N \ge 2$, applying \eqref{eq:init_bnd}, using $v_0 - c_{g_0} \ge 0$, $v_1 - c_{g_1} \ge 0$, and the terminal lower bound $V_N \ge \eta \min_{0 \le k \le N} \norm{g_k}^2$ (with $\eta = 1/2$ under $f(x_k) - f_\star \ge \frac{1}{2}\norm{g_k}^2$ and $\eta = 0$ under $f(x_k) \ge f_\star$), and rescaling back to arbitrary $L > 0$ yields the universal all-$N$ bound with exact rational slope $c_1 := 2(v_0 + v_1 + v_2)$ and intercept $c_0(\eta) := -(c_1 + 2(c_{g_0} + c_{g_1})) + 2\eta$.
 
-\begin{theorem}[All-$N$ Nonconvex and Hypoconvex Heavy-Ball Strictly Beats Optimal GD]\label{thm:all_n_hb}
-Let $E$ be any real inner product space, $L > 0$, and $f \in \Fclass_{\mu L, L}(E)$ bounded below by $f_\star$. For each of the five exact rational parameter tuples $(\mu, \alpha, \beta, c_1, c_0^{\mathrm{lb}}, c_0^{\mathrm{no}})$ in Table~\ref{tab:all_n}, constant Heavy-Ball~\eqref{eq:hb} with $\alpha_0 = \alpha_k \equiv \alpha$ and $\beta_k \equiv \beta$ satisfies, for \emph{every} integer $N \ge 2$:
+\begin{theorem}[All-$N$ Nonconvex and Hypoconvex Heavy-Ball Slope Improvement and Exact Crossovers]\label{thm:all_n_hb}
+Let $E$ be any real inner product space, $L > 0$, and $f \colon E \to \R$ be Fr\'echet differentiable with gradient $g$ such that $f \in \Fclass_{\mu L, L}(E)$ and $f(z) \ge f_\star$ for all $z \in E$. For each of the five exact rational parameter tuples $(\mu, \alpha, \beta, c_1, c_0^{\mathrm{lb}}, c_0^{\mathrm{no}}, N_0)$ in Table~\ref{tab:all_n} (where $c_0^{\mathrm{no}} = c_0^{\mathrm{lb}} - 1$), constant Heavy-Ball~\eqref{eq:hb} with $\alpha_0 = \alpha_k \equiv \alpha$ and $\beta_k \equiv \beta$ satisfies:
 \begin{enumerate}
-  \item Under $f(x_k) - f_\star \ge \frac{1}{2L}\norm{g(x_k)}^2$ ($\forall k$):
+  \item \emph{Universal $N \ge 2$ bound (from first principles):} Automatically deriving both \eqref{eq:interp} and $f(x_k) - f_\star \ge \frac{1}{2L}\norm{g(x_k)}^2$ from differentiability and smoothness (Theorem~\ref{thm:first_principles}), for every integer $N \ge 2$,
   \[
     \min_{0 \le k \le N} \norm{g(x_k)}^2 \le \frac{2L}{c_0^{\mathrm{lb}} + c_1 N} (f(x_0) - f_\star).
   \]
-  \item Under $f(x_k) \ge f_\star$ ($\forall k$) only:
-  \[
-    \min_{0 \le k \le N} \norm{g(x_k)}^2 \le \frac{2L}{c_0^{\mathrm{no}} + c_1 N} (f(x_0) - f_\star).
-  \]
-  \item Strict dominance over all constant gradient descent stepsizes:
+  If only $f(x_k) \ge f_\star$ and \eqref{eq:interp} on the iterates are assumed, the bound holds for all $N \ge 2$ with $c_0^{\mathrm{lb}}$ replaced by $c_0^{\mathrm{no}} = c_0^{\mathrm{lb}} - 1$.
+  \item \emph{Strict asymptotic slope dominance over all constant GD stepsizes:}
   \[
     \forall h \in \Bigl[0, \frac{2}{1+\mu}\Bigr), \qquad c_{\mathrm{GD}}(h; \mu) < c_1.
   \]
@@ -158,6 +155,12 @@ Let $E$ be any real inner product space, $L > 0$, and $f \in \Fclass_{\mu L, L}(
     c_1^2 - \left(\frac{8}{3\sqrt{3}}\right)^2
     = \left(\frac{77007}{50000}\right)^2 - \frac{64}{27}
     = \frac{112107323}{67500000000} > 0.
+  \]
+  \item \emph{Exact finite crossover threshold $N_0$:} For every integer $N \ge N_0$ (Table~\ref{tab:all_n}) and every constant GD stepsize $h \in [0, \frac{2}{1+\mu})$,
+  \[
+    1 + c_{\mathrm{GD}}(h; \mu) N < c_0^{\mathrm{lb}} + c_1 N
+    \qquad\text{and}\qquad
+    c_{\mathrm{GD}}(h; \mu) N < c_0^{\mathrm{no}} + c_1 N.
   \]
 \end{enumerate}
 \end{theorem}
@@ -168,56 +171,57 @@ For each of the five regimes, the exact rational matrices $(P, S_{\mathrm{step}}
   c_1\bigl(2 - (1+\mu)h\bigr) - h\bigl(4 - 2(1+\mu)h + \mu h^2\bigr)
   = (-\mu h + r)(h - h_0)^2 + s h + t > 0 \quad (\forall h \ge 0),
 \]
-with exact rational $(h_0, r, s, t)$ satisfying $r > 0$, $s \ge 0$, $t > 0$ (e.g., for $\mu = -1$ clean: $h_0 = \frac{2887}{2500}$, $r = \frac{2887}{1250}$, $s = \frac{107675}{156250000} > 0$, $t = \frac{88375875}{312500000000} > 0$). Every step is formally checked in \texttt{NonconvexHBPEP/Core.lean} and \texttt{NonconvexHBPEP/AllNNonconvexHB.lean}.
+with exact rational $(h_0, r, s, t)$ satisfying $r > 0$, $s \ge 0$, $t > 0$ (e.g., for $\mu = -1$ clean: $h_0 = \frac{2887}{2500}$, $r = \frac{2887}{1250}$, $s = \frac{4307}{6250000} > 0$, $t = \frac{2209397}{7812500000} > 0$). For the exact crossover threshold $N_0$, both inequalities in~(3) reduce to $c_{\mathrm{GD}}(h; \mu) < c_1 - (1 - c_0^{\mathrm{lb}})/N_0$, which is proved in Lean~4 by exact rational squaring against $\frac{64}{27}$ for $\mu = -1$ and by exact rational cubic SOS identities at $N_0 \in \{372, 123, 47\}$ for $\mu \in \{-1/2, -1/4, -1/10\}$. Every step is formally checked in \texttt{Core.lean}, \texttt{SmoothHypoconvex.lean}, and \texttt{AllNNonconvexHB.lean}.
 \end{proof}
 
 \begin{table}[t]
 \centering
-\caption{Exact All-$N$ Nonconvex and Hypoconvex Constant Heavy-Ball Theorems (all five formally proved in pure-kernel Lean~4.37.0 for all $N \ge 2$ on any real inner product space $E$).}
+\caption{Exact All-$N$ Nonconvex and Hypoconvex Constant Heavy-Ball Theorems (all five formally proved from first principles in pure-kernel Lean~4.37.0 on any real inner product space $E$; $c_0^{\mathrm{no}} = c_0^{\mathrm{lb}} - 1$).}
 \label{tab:all_n}
-\footnotesize
-\setlength{\tabcolsep}{3.4pt}
-\begin{tabular}{@{}lcccccc@{}}
+\scriptsize
+\renewcommand{\arraystretch}{1.28}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
-Regime ($\mu/L$) & Exact $(\alpha, \beta)$ & Opt.\ GD $c_{\mathrm{GD}}^\star$ & Exact Rational $c_1$ & All-$N$ Gain & $c_0^{\mathrm{lb}}$ & Lean~4 Theorem \\
+Regime ($\mu/L$) & Exact $(\alpha, \beta)$ & Opt.\ GD $c_{\mathrm{GD}}^\star$ & Exact Rational $c_1$ & Slope Gain & $c_0^{\mathrm{lb}}$ & $N_0$ & Lean~4 Theorem \\
 \midrule
-$-1$ (clean)   & $(\frac{23}{20},\; \frac{1}{50})$        & $1.53960072$ & $\frac{77007}{50000} = 1.540140$   & $+0.03503\%$ & $-0.12634$ & \texttt{all\_n\_hb\_mu\_m1\_clean} \\
-$-1$ (refined) & $(\frac{2877}{2500},\; \frac{793}{50000})$ & $1.53960072$ & $\frac{308037}{200000} = 1.540185$ & $+0.03795\%$ & $-0.12922$ & \texttt{all\_n\_hb\_mu\_m1\_opt} \\
-$-1/2$         & $(\frac{5}{4},\; \frac{7}{200})$         & $1.78993838$ & $\frac{8971}{5000} = 1.794200$     & $+0.23809\%$ & $-0.58382$ & \texttt{all\_n\_hb\_mu\_m1\_2} \\
-$-1/4$         & $(\frac{34}{25},\; \frac{31}{500})$      & $2.07916048$ & $\frac{20979}{10000} = 2.097900$   & $+0.90130\%$ & $-1.17901$ & \texttt{all\_n\_hb\_mu\_m1\_4} \\
-$-1/10$        & $(\frac{38}{25},\; \frac{1}{10})$        & $2.48523217$ & $\frac{2561}{1000} = 2.561000$     & $+3.04872\%$ & $-2.25641$ & \texttt{all\_n\_hb\_mu\_m1\_10} \\
+$-1$ (clean)   & $(\frac{23}{20},\; \frac{1}{50})$        & $1.53960072$ & $\frac{77007}{50000} = 1.540140$   & $+0.03503\%$ & $-0.126345$ & $2{,}089$ & \texttt{all\_n\_hb\_mu\_m1\_clean} \\
+$-1$ (refined) & $(\frac{2877}{2500},\; \frac{793}{50000})$ & $1.53960072$ & $\frac{308037}{200000} = 1.540185$ & $+0.03795\%$ & $-0.120446$ & $1{,}918$ & \texttt{all\_n\_hb\_mu\_m1\_opt} \\
+$-1/2$         & $(\frac{5}{4},\; \frac{7}{200})$         & $1.78993838$ & $\frac{8971}{5000} = 1.794200$     & $+0.23809\%$ & $-0.583815$ & $372$     & \texttt{all\_n\_hb\_mu\_m1\_2} \\
+$-1/4$         & $(\frac{34}{25},\; \frac{31}{500})$      & $2.07916048$ & $\frac{20979}{10000} = 2.097900$   & $+0.90130\%$ & $-1.290070$ & $123$     & \texttt{all\_n\_hb\_mu\_m1\_4} \\
+$-1/10$        & $(\frac{38}{25},\; \frac{1}{10})$        & $2.48523217$ & $\frac{2561}{1000} = 2.561000$     & $+3.04872\%$ & $-2.488608$ & $47$      & \texttt{all\_n\_hb\_mu\_m1\_10} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{remark}[Role of the Non-Consecutive Two-Step Inequality]
-In every one of the five certificates, the reverse two-step interpolation multiplier $\lambda_{2,0} > 0$ (coupling $x_{k+1}$ directly to $x_{k-1}$) is strictly positive (e.g., $\lambda_{2,0} = \frac{64}{5989}$ for $\mu = -1$ clean). Setting $\lambda_{0,2} = \lambda_{2,0} = 0$ collapses the optimal momentum back to $\beta = 0$ and recovers the classical GD barrier $c_{\mathrm{GD}}^\star(\mu)$.
+\begin{remark}[Role of the Non-Consecutive Two-Step Inequality and Terminal Boundary Ceiling]
+In every one of the five certificates, the reverse two-step interpolation multiplier $\lambda_{2,0} > 0$ (coupling $x_{k+1}$ directly to $x_{k-1}$) is strictly positive (e.g., $\lambda_{2,0} = \frac{64}{5989}$ for $\mu = -1$ clean). Setting $\lambda_{0,2} = \lambda_{2,0} = 0$ collapses the optimal momentum back to $\beta = 0$ and recovers the classical GD barrier $c_{\mathrm{GD}}^\star(\mu)$. Furthermore, optimizing a terminal-step SDP over $Q_{N-1,N}^{\mu,1}, Q_{N,N-1}^{\mu,1}$ and $u_N^\top P u_N$ for the five fixed potentials lifts $c_0^{\mathrm{lb}}$ at most to $0.888$ ($\mu = -1$ clean), $0.882$ ($\mu = -1$ refined), $0.779$ ($\mu = -1/2$), $0.680$ ($\mu = -1/4$), and $0.213$ ($\mu = -1/10$)---all strictly below $1$. Closing the finite gap $N \in [7, N_0 - 1]$ therefore requires multi-step boundary potentials or horizon-specific certificates, while Theorem~\ref{thm:all_n_hb} already certifies strict domination for every $N \ge N_0$ and Theorem~\ref{thm:finite_nc} certifies strict domination for $N \in \{2,\dots,6\}$.
 \end{remark}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_nonconvex_hb_vs_gd.pdf}
-\caption{Main Result I: (a) Certified All-$N$ Heavy-Ball asymptotic slope $c_1(\mu)$ vs.\ exact minimax optimal GD $c_{\mathrm{GD}}(\mu)$ across $\mu/L \in [-1, -0.1]$ ($\forall N \ge 2$). (b) Finite-$N$ smooth nonconvex ($\mu = -L$) Heavy-Ball relative gains over optimal GD for $N = 2,\dots,6$ under both \texttt{no\_lb} and \texttt{with\_lb}, together with the all-$N$ Lyapunov asymptotes.}
+\caption{Main Result I: (a)~Certified All-$N$ Heavy-Ball asymptotic slope $c_1(\mu)$ vs.\ exact minimax optimal GD $c_{\mathrm{GD}}^\star(\mu)$ across $\mu/L \in [-1, -0.1]$. (b)~Finite-$N$ smooth nonconvex ($\mu = -L$) Heavy-Ball relative gains over optimal GD for $N = 2,\dots,6$ under both \texttt{no\_lb} and \texttt{with\_lb}, together with the all-$N$ Lyapunov asymptotes.}
 \label{fig:nonconvex}
 \end{figure}
 
-\section{Main Result II: Finite-$N$ Nonconvex HB, Super-Silver \texttt{TV-HB}, and Exact Algebraic Roots}\label{sec:finite}
+\section{Main Result II: Finite-$N$ Nonconvex HB, Finite-Horizon Convex \texttt{TV-HB}, and Exact Algebraic Minimal Polynomials}\label{sec:finite}
 
-\subsection{Finite-$N$ Smooth Nonconvex Heavy-Ball ($N = 2,\dots,6$)}
+\subsection{All 10 Finite-$N$ Smooth Nonconvex Heavy-Ball Certificates ($N = 2,\dots,6$)}
 
 For finite horizons $N \in \{2, 3, 4, 5, 6\}$ on $\Fclass_{-L,L}(E)$, time-varying Heavy-Ball achieves even sharper exact rational bounds under both the global descent lower bound (\texttt{with\_lb}) and the $f_k \ge f_\star$ convention (\texttt{no\_lb}), with an asymptotic step increment $\Delta \tau \approx 1.54033757 > \frac{8}{3\sqrt{3}}$ ($+0.0479\%$ per step).
 
 \begin{theorem}[Finite-$N$ Smooth Nonconvex Heavy-Ball]\label{thm:finite_nc}
-For every $N \in \{2, 3, 4, 5, 6\}$ and both conventions (\texttt{with\_lb}, \texttt{no\_lb}), the exact rational Heavy-Ball schedules archived in \texttt{data/} (\texttt{nc\_hb\_N2\_with\_lb.json} through \texttt{nc\_hb\_N6\_no\_lb.json}) satisfy
+For every $N \in \{2, 3, 4, 5, 6\}$ and both conventions (\texttt{with\_lb}, \texttt{no\_lb}), the 10 exact rational Heavy-Ball schedules archived in \texttt{data/} (\texttt{nc\_hb\_N2\_with\_lb.json} through \texttt{nc\_hb\_N6\_no\_lb.json}) satisfy
 \[
   \min_{0 \le k \le N} \norm{g(x_k)}^2 \le \frac{2L}{\tau_N} (f(x_0) - f_\star)
 \]
-on every real inner product space $E$ with exact rational $\tau_N$ strictly exceeding $\tau_{\mathrm{GD}}(N)$ (Table~\ref{tab:finite_nc}). The flagship horizons $N \in \{2, 3, 6\}$ (\texttt{with\_lb}) are formally proved in \texttt{FiniteNonconvexHB.lean}.
+on every real inner product space $E$ with exact rational $\tau_N = 2/\rho_N$ strictly exceeding $\tau_{\mathrm{GD}}(N)$ (Table~\ref{tab:finite_nc}). All 10 theorems are formally proved in pure-kernel Lean~4.37.0 in \texttt{FiniteNonconvexHB.lean}.
 \end{theorem}
 
 \begin{table}[t]
 \centering
-\caption{Exact rational finite-$N$ smooth nonconvex ($\mu = -L$) Heavy-Ball certificates ($N = 2,\dots,6$). All 10 are verified by Python, Julia, and C99; $N \in \{2,3,6\}$ (\texttt{with\_lb}) are additionally verified in pure-kernel Lean~4.37.0.}
+\caption{All 10 exact rational finite-$N$ smooth nonconvex ($\mu = -L$) Heavy-Ball certificates ($N = 2,\dots,6$). All 10 are formally verified in pure-kernel Lean~4.37.0 as well as Python, Julia, and C99.}
 \label{tab:finite_nc}
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
@@ -226,41 +230,41 @@ on every real inner product space $E$ with exact rational $\tau_N$ strictly exce
 $N$ & Mode & Optimal GD $\tau_{\mathrm{GD}}$ & Exact Rational $\rho_N = 2/\tau_N$ & Verified $\tau_{\mathrm{HB}}$ & Gain vs.\ GD & Formalized \\
 \midrule
 2 & \texttt{with\_lb} & $4.07920144$ & $483208269 / 985730630$ & $4.07994107$ & $+0.0181\%$ & Lean~4 + Py/Jl/C \\
-2 & \texttt{no\_lb}   & $3.07920144$ & $381868068 / 588065579$ & $3.07994110$ & $+0.0240\%$ & Py/Jl/C \\
+2 & \texttt{no\_lb}   & $3.07920144$ & $381868068 / 588065579$ & $3.07994110$ & $+0.0240\%$ & Lean~4 + Py/Jl/C \\
 3 & \texttt{with\_lb} & $5.61880215$ & $151707905 / 426320341$ & $5.62027853$ & $+0.0263\%$ & Lean~4 + Py/Jl/C \\
-3 & \texttt{no\_lb}   & $4.61880215$ & $137388841 / 317387360$ & $4.62027859$ & $+0.0320\%$ & Py/Jl/C \\
-4 & \texttt{with\_lb} & $7.15840287$ & $272874171 / 976973578$ & $7.16061600$ & $+0.0309\%$ & Py/Jl/C \\
-4 & \texttt{no\_lb}   & $6.15840287$ & $320913105 / 988511216$ & $6.16061607$ & $+0.0359\%$ & Py/Jl/C \\
-5 & \texttt{with\_lb} & $8.69800359$ & $228175024 / 992670131$ & $8.70095345$ & $+0.0339\%$ & Py/Jl/C \\
-5 & \texttt{no\_lb}   & $7.69800359$ & $106633053 / 410588093$ & $7.70095353$ & $+0.0383\%$ & Py/Jl/C \\
+3 & \texttt{no\_lb}   & $4.61880215$ & $137388841 / 317387360$ & $4.62027859$ & $+0.0320\%$ & Lean~4 + Py/Jl/C \\
+4 & \texttt{with\_lb} & $7.15840287$ & $272874171 / 976973578$ & $7.16061600$ & $+0.0309\%$ & Lean~4 + Py/Jl/C \\
+4 & \texttt{no\_lb}   & $6.15840287$ & $320913105 / 988511216$ & $6.16061607$ & $+0.0359\%$ & Lean~4 + Py/Jl/C \\
+5 & \texttt{with\_lb} & $8.69800359$ & $228175024 / 992670131$ & $8.70095345$ & $+0.0339\%$ & Lean~4 + Py/Jl/C \\
+5 & \texttt{no\_lb}   & $7.69800359$ & $106633053 / 410588093$ & $7.70095353$ & $+0.0383\%$ & Lean~4 + Py/Jl/C \\
 6 & \texttt{with\_lb} & $10.23760431$ & $137234426 / 702728837$ & $10.24129087$ & $+0.0360\%$ & Lean~4 + Py/Jl/C \\
-6 & \texttt{no\_lb}   & $9.23760431$ & $97029057 / 448336874$ & $9.24129097$ & $+0.0399\%$ & Py/Jl/C \\
+6 & \texttt{no\_lb}   & $9.23760431$ & $97029057 / 448336874$ & $9.24129097$ & $+0.0399\%$ & Lean~4 + Py/Jl/C \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Super-Silver Time-Varying Heavy-Ball (\texttt{TV-HB})}
+\subsection{Finite-Horizon ($N \le 8$) Convex and Strongly Convex Time-Varying Heavy-Ball (\texttt{TV-HB})}
 
-While constant Heavy-Ball provably fails to accelerate on smooth strongly convex functions~\cite{GTD2025}, time-varying Heavy-Ball~\eqref{eq:hb} with smooth, non-constant schedules $(\alpha_k, \beta_k)$ breaks through the sharp Silver barrier of plain gradient descent~\cite{AP2023b,GSW2025,JH2026}. Complementary to the recursive convex/strongly-convex constructions of~\cite{QEDCore2026}, our direct unconstrained PEP synthesis yields exact rational certificates for $N = 2,\dots,8$ in smooth convex optimization ($\mu = 0$), last-iterate gradient norm ($N = 2,\dots,5$), and strongly convex optimization ($\kappa = 10$, $N = 2,\dots,5$).
+While constant Heavy-Ball provably fails to accelerate on smooth strongly convex functions~\cite{GTD2025}, time-varying Heavy-Ball~\eqref{eq:hb} with smooth, non-constant schedules $(\alpha_k, \beta_k)$ achieves substantial finite-horizon reductions over the optimal plain gradient descent schedules~\cite{AP2023b,GSW2025,JH2026}. Complementary to the recursive convex/strongly-convex constructions of~\cite{QEDCore2026}, our direct unconstrained PEP synthesis yields exact rational finite-horizon certificates for $N = 2,\dots,8$ in smooth convex optimization ($\mu = 0$), last-iterate gradient norm ($N = 2,\dots,5$), and strongly convex optimization ($\kappa = 10$, $N = 2,\dots,5$). We emphasize that Theorem~\ref{thm:tvhb} certifies finite-horizon ($N \le 8$) worst-case improvements and does not claim an asymptotic rate exponent beyond $\log_2(1+\sqrt{2})$ as $N \to \infty$.
 
-\begin{theorem}[Super-Silver Time-Varying Heavy-Ball]\label{thm:tvhb}
+\begin{theorem}[Finite-Horizon ($N \le 8$) Time-Varying Heavy-Ball]\label{thm:tvhb}
 Let $E$ be any real inner product space, $L > 0$, $f \in \Fclass_{\mu L, L}(E)$, and $x_\star \in E$ with $g(x_\star) = 0$.
 \begin{enumerate}
-  \item \emph{Smooth convex function-value gap ($\mu = 0$):} For each $N \in \{2,\dots,8\}$, the exact rational \texttt{TV-HB} schedule in \texttt{conv\_tvhb\_f\_N\{N\}.json} satisfies $f(x_N) - f(x_\star) \le C_N L \norm{x_0 - x_\star}^2$ (Table~\ref{tab:tvhb}), reducing the worst-case bound over \texttt{OBS-F} by $-24.99\%$ at $N = 8$ ($C_8 = \frac{7936197}{758771161} \approx 0.01045928$). The horizons $N \in \{2, 3, 4, 8\}$ are formally proved in \texttt{FiniteTVHB.lean}.
-  \item \emph{Smooth convex last-iterate gradient norm ($\mu = 0$):} For $N \in \{2,3,4,5\}$, \texttt{TV-HB} satisfies $\norm{g(x_N)}^2 \le G_N L^2 \norm{x_0 - x_\star}^2$ with reductions of $-6.95\%$, $-11.67\%$, $-18.56\%$, and $-23.35\%$ over optimal plain GD.
-  \item \emph{Strongly convex function-value gap ($\mu = 1/10$, $\kappa = 10$):} For $N \in \{2,3,4,5\}$, \texttt{TV-HB} satisfies $f(x_N) - f(x_\star) \le C_N L \norm{x_0 - x_\star}^2$ with reductions of $-8.40\%$, $-19.82\%$, $-29.60\%$, and $-37.91\%$ vs.\ certified optimal GD (and $-81.36\%$ to $-92.90\%$ vs.\ constant GD $h = \frac{2}{L+\mu}$), while Chebyshev schedules fail catastrophically on non-quadratic $\Fclass_{\mu,L}$. The horizon $N = 5$ ($C_5 = \frac{3392452}{711338563}$) is formally proved in \texttt{NonconvexHBPEP/FiniteTVHB.lean}.
+  \item \emph{Smooth convex function-value gap ($\mu = 0$, $N \le 8$):} For each $N \in \{2,\dots,8\}$, the exact rational \texttt{TV-HB} schedule in \texttt{conv\_tvhb\_f\_N\{N\}.json} satisfies $f(x_N) - f(x_\star) \le C_N L \norm{x_0 - x_\star}^2$ (Table~\ref{tab:tvhb}), reducing the worst-case bound over \texttt{OBS-F} by $-24.99\%$ at $N = 8$ ($C_8 = \frac{7936197}{758771161} \approx 0.01045928$). The horizons $N \in \{2, 3, 4, 8\}$ are formally proved in \texttt{FiniteTVHB.lean}.
+  \item \emph{Smooth convex last-iterate gradient norm ($\mu = 0$, $N \le 5$):} For $N \in \{2,3,4,5\}$, \texttt{TV-HB} satisfies $\norm{g(x_N)}^2 \le G_N L^2 \norm{x_0 - x_\star}^2$ with reductions of $-6.95\%$, $-11.67\%$, $-18.56\%$, and $-23.35\%$ over optimal plain GD.
+  \item \emph{Strongly convex function-value gap ($\mu = 1/10$, $\kappa = 10$, $N \le 5$):} For $N \in \{2,3,4,5\}$, \texttt{TV-HB} satisfies $f(x_N) - f(x_\star) \le C_N L \norm{x_0 - x_\star}^2$ with reductions of $-8.40\%$, $-19.82\%$, $-29.60\%$, and $-37.91\%$ vs.\ certified optimal GD (and $-81.36\%$ to $-92.90\%$ vs.\ constant GD $h = \frac{2}{L+\mu}$), while Chebyshev schedules fail catastrophically on non-quadratic $\Fclass_{\mu,L}$. The horizon $N = 5$ ($C_5 = \frac{3392452}{711338563}$) is formally proved in \texttt{NonconvexHBPEP/FiniteTVHB.lean}.
 \end{enumerate}
 \end{theorem}
 
 \begin{table}[t]
 \centering
-\caption{Exact rational \texttt{TV-HB} certificates: smooth convex $f$-gap ($N=2,\dots,8$, vs.\ \texttt{OBS-F} and OGM) and strongly convex $\kappa=10$ $f$-gap ($N=2,\dots,5$, vs.\ constant GD and certified optimal GD).}
+\caption{Exact rational finite-horizon \texttt{TV-HB} certificates: smooth convex $f$-gap ($N=2,\dots,8$, vs.\ \texttt{OBS-F} and OGM) and strongly convex $\kappa=10$ $f$-gap ($N=2,\dots,5$, vs.\ constant GD and certified optimal GD).}
 \label{tab:tvhb}
 \footnotesize
 \setlength{\tabcolsep}{3.4pt}
 \begin{tabular}{@{}ccccccc@{}}
 \toprule
-\multicolumn{7}{c}{\textbf{(a) Smooth Convex ($\mu = 0$, $f$-gap): \texttt{TV-HB} vs.\ \texttt{OBS-F} \& OGM}} \\
+\multicolumn{7}{c}{\textbf{(a) Smooth Convex ($\mu = 0$, $f$-gap, $N \le 8$): \texttt{TV-HB} vs.\ \texttt{OBS-F} \& OGM}} \\
 \midrule
 $N$ & \texttt{OBS-F} $C_N$ & Exact Rational \texttt{TV-HB} $C_N$ & Decimal $C_N$ & vs.\ \texttt{OBS-F} & OGM $C_N$ & Formalized \\
 \midrule
@@ -272,7 +276,7 @@ $N$ & \texttt{OBS-F} $C_N$ & Exact Rational \texttt{TV-HB} $C_N$ & Decimal $C_N$
 7 & $0.01614100$ & $9352961 / 743176603$  & $0.01258511$ & $-22.03\%$ & $0.01116042$ & Py/Jl/C \\
 8 & $0.01394459$ & $7936197 / 758771161$  & $0.01045928$ & $-24.99\%$ & $0.00903608$ & Lean~4 + Py/Jl/C \\
 \midrule
-\multicolumn{7}{c}{\textbf{(b) Strongly Convex ($\kappa = 10$, $f$-gap): \texttt{TV-HB} vs.\ Optimal GD \& Constant GD}} \\
+\multicolumn{7}{c}{\textbf{(b) Strongly Convex ($\kappa = 10$, $f$-gap, $N \le 5$): \texttt{TV-HB} vs.\ Optimal GD \& Constant GD}} \\
 \midrule
 $N$ & ConstGD $C_N$ & Certified OptGD $C_N$ & Exact \texttt{TV-HB} $C_N$ & Decimal $C_N$ & vs.\ OptGD & vs.\ ConstGD \\
 \midrule
@@ -287,63 +291,78 @@ $N$ & ConstGD $C_N$ & Certified OptGD $C_N$ & Exact \texttt{TV-HB} $C_N$ & Decim
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_tvhb_super_silver.pdf}
-\caption{Main Result II: (a) Smooth convex ($\mu = 0$) worst-case $f$-gap $C_N$ comparing Constant GD, \texttt{OBS-F}, certified \texttt{TV-HB} (zero gradient extrapolation), and OGM. (b) Strongly convex ($\kappa = 10$) worst-case $f$-gap comparing Constant GD, certified Optimal GD, and certified \texttt{TV-HB} ($-37.91\%$ vs.\ OptGD at $N=5$).}
+\caption{Main Result II (finite horizon $N \le 8$): (a)~Smooth convex ($\mu = 0$) worst-case $f$-gap $C_N$ comparing Constant GD, \texttt{OBS-F}, certified \texttt{TV-HB} (zero gradient extrapolation), and OGM. (b)~Strongly convex ($\kappa = 10$) worst-case $f$-gap comparing Constant GD, certified Optimal GD, and certified \texttt{TV-HB} ($-37.91\%$ vs.\ OptGD at $N=5$).}
 \label{fig:tvhb}
 \end{figure}
 
 \subsection{Non-Silver Gradient Norm, Strongly Convex Gradient Contraction, and Anytime GD}
 
-In addition to the 25 certificates in Tables~\ref{tab:all_n}--\ref{tab:tvhb} (plus 4 convex \texttt{TV-HB} $g$-norm and 4 strongly convex OptGD $f$-gap certificates), our verified 46-certificate archive includes:
+In addition to the 26 certificates in Tables~\ref{tab:all_n}--\ref{tab:tvhb} (plus 4 convex \texttt{TV-HB} $g$-norm and 4 strongly convex OptGD $f$-gap certificates), our verified 46-certificate archive includes:
 \begin{itemize}
   \item \textbf{Non-Silver smooth convex GD gradient norm ($N \in \{2,4,5,6\}$):} Exact rational certificates achieving $G_2 = 0.06202029$ ($-44.18\%$ vs.\ $h=1$, $-63.85\%$ vs.\ Silver), $G_4 = 0.01690923$ ($-57.73\%$ vs.\ $h=1$, $-90.14\%$ vs.\ Silver), $G_5 = 0.01064606$ ($-61.67\%$), and $G_6 = 0.00715416$ ($-64.94\%$).
   \item \textbf{Strongly convex ($\kappa=10$) GD gradient-to-gradient contraction ($N=2,\dots,5$):} Exact rational certificates beating constant GD by $-10.50\%$, $-20.85\%$, $-31.02\%$, and $-36.68\%$ (note rank $d - 1$ for $N \ge 3$ due to shift invariance in $x_0$, handled identically by exact rational pivoted $LDL^\top$ and Bareiss elimination).
-  \item \textbf{Simultaneous anytime smooth convex GD ($w_k = k^{1.2}$, $N=4$):} A single fixed stepsize prefix $h = (\frac{141411}{100000}, \frac{193767}{100000}, \frac{153954}{100000}, \frac{222281}{100000})$ simultaneously certified at \emph{all four} prefixes $k = 1, 2, 3, 4$, exhibiting exact minimax equioscillation on $k \in \{2,3,4\}$ and achieving $-40.90\%$ vs.\ $h=1$ and $-14.63\%$ vs.\ $h=3/2$ at $k = 4$ (Figure~\ref{fig:profiles}).
+  \item \textbf{Simultaneous anytime smooth convex GD ($w_k = k^{1.2}$, $N=4$):} A single fixed rational stepsize prefix $h = (\frac{10002}{7073}, \frac{8549}{4412}, \frac{9773}{6348}, \frac{10505}{4726}) \approx (1.41411, 1.93767, 1.53954, 2.22281)$ simultaneously certified at \emph{all four} prefixes $k = 1, 2, 3, 4$, exhibiting exact minimax equioscillation on $k \in \{2,3,4\}$ and achieving $-40.90\%$ vs.\ $h=1$ and $-14.63\%$ vs.\ $h=3/2$ at $k = 4$ (Figure~\ref{fig:profiles}).
 \end{itemize}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_stepsize_profiles.pdf}
-\caption{(a) Exact certified stepsize $\alpha_k$ and momentum $\beta_{k-1}$ schedule for smooth convex \texttt{TV-HB} at $N = 8$. (b) Weighted worst-case error $k^{1.2} C_k$ across all simultaneous prefixes $k = 1,2,3,4$ of the certified anytime convex GD schedule, displaying minimax equioscillation at $k \in \{2,3,4\}$.}
+\caption{(a)~Exact certified stepsize $\alpha_k$ and momentum $\beta_{k-1}$ schedule for smooth convex \texttt{TV-HB} at $N = 8$. (b)~Weighted worst-case error $k^{1.2} C_k$ across all simultaneous prefixes $k = 1,2,3,4$ of the certified anytime convex GD schedule, displaying minimax equioscillation at $k \in \{2,3,4\}$.}
 \label{fig:profiles}
 \end{figure}
 
-\subsection{Exact Algebraic Minimal Polynomials for $N = 2$ Optimal Schedules}
+\subsection{Exact Minimal Polynomials and Irreducibility over $\Q[X]$ for $N = 2$ Analytical Optimality Roots}
 
-High-precision KKT solutions and integer relation detection reveal that the optimal $N = 2$ schedules for smooth convex \texttt{TV-HB}, \texttt{OBS-F}, and last-iterate gradient-norm GD are algebraic numbers of degree at most $4$.
+High-precision solutions of the analytical $N = 2$ PEP KKT optimality systems for smooth convex \texttt{TV-HB}, \texttt{OBS-F}, and last-iterate gradient-norm GD yield algebraic numbers of degree $2$ or $4$. In Lean~4, we formally prove \emph{both} strict real-root isolation and exact polynomial irreducibility over $\Q[X]$ (establishing genuine algebraic minimality over $\Q$); we explicitly distinguish these algebraic root and irreducibility theorems from a formal proof of global optimality over all non-KKT schedules.
 
-\begin{theorem}[Exact $N = 2$ Algebraic Minimal Polynomials and Radicals]\label{thm:alg_roots}
-Each algebraic constant in Table~\ref{tab:alg_roots} satisfies the listed irreducible polynomial over $\Z[x]$ and is strictly isolated in the stated rational interval. In particular:
+\begin{theorem}[Exact $N = 2$ Minimal Polynomials, Root Isolation, and {$\Q[X]$}-Irreducibility]\label{thm:alg_roots}
+Each algebraic constant of the analytical $N = 2$ PEP optimality system in Table~\ref{tab:alg_roots} is strictly isolated in its stated rational interval, and every listed polynomial in Table~\ref{tab:alg_roots} is formally proved \emph{irreducible over $\Q[X]$} (hence minimal of algebraic degree $2$ or $4$ over $\Q$). In particular:
 \begin{enumerate}
-  \item For \texttt{TV-HB} ($N = 2$), $\alpha_0 = \phi = \frac{1+\sqrt{5}}{2}$ satisfies $x^2 - x - 1 = 0$, and $\tau_2 = \frac{1}{2C_2} \in (8.0783, 8.0784)$ satisfies $x^4 - 14x^3 + 57x^2 - 76x + 16 = 0$.
-  \item For \texttt{OBS-F} ($N = 2$), $\tau_2^\star \in (7.5819, 7.5820)$ satisfies $x^4 - 10x^3 + 17x^2 + 8x + 16 = 0$, and its reciprocal $C_2^\star = \frac{1}{2\tau_2^\star}$ satisfies $256x^4 + 64x^3 + 68x^2 - 20x + 1 = 0$.
-  \item For smooth convex GD gradient norm ($N = 2$, \texttt{g\_from\_x}), the closed-form nested radical $h_1^\star = \frac{-\sqrt{2} + \sqrt{10 + 8\sqrt{2}}}{2}$ satisfies $x^4 - 6x^2 + 8x - 4 = 0$, and $G_2^\star \in (0.06202, 0.06203)$ satisfies $x^4 - 2x^2 - 16x + 1 = 0$.
+  \item For \texttt{TV-HB} ($N = 2$), $\alpha_0 = \phi = \frac{1+\sqrt{5}}{2}$ satisfies $x^2 - x - 1 = 0$ (irreducible mod~$2$), and $\tau_2 = \frac{1}{2C_2} \in (8.0783, 8.0784)$ satisfies $x^4 - 14x^3 + 57x^2 - 76x + 16 = 0$ (irreducible mod~$3$).
+  \item For \texttt{OBS-F} ($N = 2$), $\tau_2^\star \in (7.5819, 7.5820)$ satisfies $x^4 - 10x^3 + 17x^2 + 8x + 16 = 0$ (irreducible mod~$5$), and its reciprocal $C_2^\star = \frac{1}{2\tau_2^\star}$ satisfies $256x^4 + 64x^3 + 68x^2 - 20x + 1 = 0$ (irreducible mod~$5$).
+  \item For smooth convex GD gradient norm ($N = 2$, \texttt{g\_from\_x}), the closed-form nested radical $h_1^\star = \frac{-\sqrt{2} + \sqrt{10 + 8\sqrt{2}}}{2}$ satisfies $x^4 - 6x^2 + 8x - 4 = 0$ (irreducible mod~$3$), and $G_2^\star \in (0.06202, 0.06203)$ satisfies $x^4 - 2x^2 - 16x + 1 = 0$ (irreducible mod~$3$).
 \end{enumerate}
-All nine root-existence, isolation, reciprocity, and closed-form radical theorems are formally proved in \texttt{NonconvexHBPEP/AlgebraicRoots.lean}.
+All 9 root/radical/reciprocity theorems and all 9 $\Q[X]$-irreducibility theorems (via primitive integer B\'ezout witnesses, pure-kernel mod-$p$ irreducibility over $\mathbb{F}_p$ for $p \in \{2, 3, 5\}$, and Gauss's Lemma) are proved in \texttt{AlgebraicRoots.lean}.
 \end{theorem}
 
 \begin{table}[t]
 \centering
-\caption{Exact minimal polynomials over $\Z[x]$ for the $N = 2$ optimal smooth convex schedules, formally isolated and verified in \texttt{AlgebraicRoots.lean}.}
+\caption{Exact minimal polynomials over $\Q[X]$ for the analytical $N = 2$ smooth convex optimality-system roots, all formally isolated and proved irreducible over $\Q[X]$ in \texttt{AlgebraicRoots.lean}.}
 \label{tab:alg_roots}
-\small
-\begin{tabular}{@{}lll@{}}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lllc@{}}
 \toprule
-Quantity & Decimal Value (16 digits) & Exact Minimal Polynomial in $\Z[x]$ \\
+Quantity & Decimal Value (16 digits) & Exact Minimal Polynomial in $\Z[x]$ & Irred.\ mod $p$ \\
 \midrule
-\texttt{TV-HB} $N=2$ $\alpha_0$      & $1.6180339887498949$ & $x^2 - x - 1 = 0$ (golden ratio $\phi$) \\
-\texttt{TV-HB} $N=2$ $\alpha_1$      & $1.7867285580031063$ & $4x^4 - 26x^3 + 19x^2 + 24x + 4 = 0$ \\
-\texttt{TV-HB} $N=2$ $\beta_0$       & $0.0830571437889735$ & $4x^4 - 22x^3 - 95x^2 - 4x + 1 = 0$ \\
-\texttt{TV-HB} $N=2$ $\tau_2$        & $8.0783036568240956$ & $x^4 - 14x^3 + 57x^2 - 76x + 16 = 0$ \\
-\texttt{OBS-F} $N=2$ $h_1^\star$     & $1.8767682908151735$ & $4x^4 - 12x^3 + 9x^2 - 2 = 0$ \\
-\texttt{OBS-F} $N=2$ $\tau_2^\star$  & $7.5819637063765368$ & $x^4 - 10x^3 + 17x^2 + 8x + 16 = 0$ \\
-\texttt{OBS-F} $N=2$ $C_2^\star$     & $0.0659459764466418$ & $256x^4 + 64x^3 + 68x^2 - 20x + 1 = 0$ \\
-\texttt{GD g\_from\_x} $N=2$ $h_1^\star$ & $1.6012318258523310$ & $x^4 - 6x^2 + 8x - 4 = 0$ \\
-\texttt{GD g\_from\_x} $N=2$ $G_2^\star$ & $0.0620201129191384$ & $x^4 - 2x^2 - 16x + 1 = 0$ \\
+\texttt{TV-HB} $N=2$ $\alpha_0$      & $1.6180339887498949$ & $x^2 - x - 1 = 0$ (golden ratio $\phi$) & $p = 2$ \\
+\texttt{TV-HB} $N=2$ $\alpha_1$      & $1.7867285580031063$ & $4x^4 - 26x^3 + 19x^2 + 24x + 4 = 0$    & $p = 3$ \\
+\texttt{TV-HB} $N=2$ $\beta_0$       & $0.0830571437889735$ & $4x^4 - 22x^3 - 95x^2 - 4x + 1 = 0$     & $p = 3$ \\
+\texttt{TV-HB} $N=2$ $\tau_2$        & $8.0783036568240956$ & $x^4 - 14x^3 + 57x^2 - 76x + 16 = 0$    & $p = 3$ \\
+\texttt{OBS-F} $N=2$ $h_1^\star$     & $1.8767682908151735$ & $4x^4 - 12x^3 + 9x^2 - 2 = 0$           & $p = 5$ \\
+\texttt{OBS-F} $N=2$ $\tau_2^\star$  & $7.5819637063765368$ & $x^4 - 10x^3 + 17x^2 + 8x + 16 = 0$     & $p = 5$ \\
+\texttt{OBS-F} $N=2$ $C_2^\star$     & $0.0659459764466418$ & $256x^4 + 64x^3 + 68x^2 - 20x + 1 = 0$  & $p = 5$ \\
+\texttt{GD g\_from\_x} $N=2$ $h_1^\star$ & $1.6012318258523310$ & $x^4 - 6x^2 + 8x - 4 = 0$           & $p = 3$ \\
+\texttt{GD g\_from\_x} $N=2$ $G_2^\star$ & $0.0620201129191384$ & $x^4 - 2x^2 - 16x + 1 = 0$          & $p = 3$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Formal Verification Architecture and Zero-Float Certification}\label{sec:verification}
+\section{First-Principles Formalization and Four-Chain Zero-Float Certification}\label{sec:verification}
+
+\subsection{First-Principles Derivation of Interpolation and Descent Lower Bound in Lean~4}
+
+To ensure that our Lean~4 theorems do not depend on unproved interpolation or lower-bound axioms, the module \texttt{NonconvexHBPEP/SmoothHypoconvex.lean} derives both \eqref{eq:interp} and $f(x) - f_\star \ge \frac{1}{2L}\norm{g(x)}^2$ directly from Mathlib's Fr\'echet derivative \texttt{HasFDerivAt} and convexity \texttt{ConvexOn} on any real inner product space $E$:
+
+\begin{theorem}[First-Principles Interpolation and Global Descent Lower Bound]\label{thm:first_principles}
+Let $E$ be any real inner product space, $L > 0$, and $f \colon E \to \R$ satisfy $\mathtt{HasFDerivAt}\; f\; (\mathtt{innerSL}\; \R\; (g(z)))\; z$ for all $z \in E$.
+\begin{enumerate}
+  \item \emph{Lipschitz gradient ($\mu = -L$):} If $\norm{g(x) - g(y)} \le L\norm{x - y}$ for all $x, y \in E$, then $f(y) \le f(x) + \inner{g(x)}{y - x} + \frac{L}{2}\norm{y - x}^2$ (\texttt{lipschitzGrad\_descent\_lemma}), $Q_{x,y}^{-L, L}(f, g) \ge 0$ for all $x, y \in E$ (\texttt{lipschitzGrad\_imp\_smoothNonconvexInterp}), and whenever $f(z) \ge f_\star$ everywhere, $\frac{1}{2L}\norm{g(x)}^2 \le f(x) - f_\star$ (\texttt{lipschitzGrad\_global\_lb}).
+  \item \emph{General $(\mu, L)$-smoothness ($\mu < L$):} If $z \mapsto f(z) - \frac{\mu}{2}\norm{z}^2$ and $z \mapsto \frac{L}{2}\norm{z}^2 - f(z)$ are convex on $E$, then $Q_{x,y}^{\mu, L}(f, g) \ge 0$ for all $x, y \in E$ (\texttt{smoothHypoconvex\_imp\_interp}), and whenever $f(z) \ge f_\star$ everywhere, $\frac{1}{2L}\norm{g(x)}^2 \le f(x) - f_\star$ (\texttt{smoothHypoconvex\_global\_lb}).
+\end{enumerate}
+\end{theorem}
+
+The proof applies the 1D Mean Value Theorem along $t \mapsto x + t(y - x)$ to obtain the descent lemma, evaluates at $y = x - \frac{1}{L} g(x)$ to derive the global lower bound, applies the resulting lower bound to $\varphi(z) = h(z) - \inner{\nabla h(y)}{z}$ to prove Baillon--Haddad cocoercivity for $h(z) = f(z) - \frac{\mu}{2}\norm{z}^2$ (with $M = L - \mu$), and expands the quadratic shift algebraically to recover \eqref{eq:interp} identically. Chaining Theorem~\ref{thm:first_principles} into our Lyapunov engine yields the end-to-end master theorems \texttt{all\_n\_hb\_mu\_m1\_opt\_from\_lipschitzGrad}, \texttt{all\_n\_hb\_mu\_m1\_clean\_from\_lipschitzGrad}, and \texttt{all\_n\_hb\_mu\_m1\_\{2,4,10\}\_from\_differentiable} with zero interpolation or \texttt{h\_lb} hypotheses.
 
 \subsection{Compact Cholesky + SDD Residual Positivity in Lean~4}
 
@@ -360,21 +379,47 @@ Let $E$ be any real inner product space, $u_0, \dots, u_{d-1} \in E$, $S \in \Q^
 \end{align*}
 \end{lemma}
 
-Because every strictly positive definite Gram matrix $S \succ 0$ has $S - \frac{1}{2}\lambda_{\min}(S) I \succ 0$, rounding the Cholesky factor of $S - \frac{1}{2}\lambda_{\min}(S) I$ to compact rational denominators ($10^2$ to $10^6$) produces an exact rational residual $R = S - BB^\top$ that is strictly diagonally dominant. In Lean~4, verifying positivity then requires checking only $d$ exact rational inequalities instead of $d^2$ hundred-digit $LDL^\top$ equalities.
+Because every strictly positive definite Gram matrix $S \succ 0$ has $S - \frac{1}{2}\lambda_{\min}(S) I \succ 0$, rounding the Cholesky factor of $S - \frac{1}{2}\lambda_{\min}(S) I$ to compact rational denominators produces an exact rational residual $R = S - BB^\top$ that is strictly diagonally dominant (for all 10 nonconvex finite-$N$ certificates, $S$ is already strictly diagonally dominant with $B = 0$).
 
-\subsection{Four-Chain Independent Audit}
+\subsection{Formal Verification Coverage Matrix and Four-Chain Independent Audit}
+
+Table~\ref{tab:coverage} explicitly separates the \textbf{20 certificates formally verified in pure-kernel Lean~4.37.0} (100\% of all 5 all-$N$ theorems, 100\% of all 10 finite-$N$ nonconvex theorems, and 5 flagship finite-$N$ convex/strongly-convex \texttt{TV-HB} theorems) from the \textbf{26 additional certificates} verified by our three independent zero-float verifiers (total \textbf{46/46}).
+
+\begin{table}[t]
+\centering
+\caption{Formal Verification Coverage Matrix across all 46 exact rational SOS certificates plus 24 calculus and algebraic theorems (67 \texttt{\#print axioms}-audited Lean~4 master theorems in total).}
+\label{tab:coverage}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Certificate / Theorem Family & Total & Lean~4.37.0 Kernel & Py / Jl / C99 \\
+\midrule
+All-$N$ Nonconvex \& Hypoconvex HB ($\mu/L \in \{-1, -\frac{1}{2}, -\frac{1}{4}, -\frac{1}{10}\}$) & 5  & 5 / 5 (100\%)   & 5 / 5 (100\%) \\
+Finite-$N$ Nonconvex HB ($N = 2,\dots,6$, \texttt{with\_lb} \& \texttt{no\_lb})                      & 10 & 10 / 10 (100\%) & 10 / 10 (100\%) \\
+Smooth Convex \texttt{TV-HB} $f$-gap ($N = 2,\dots,8$)                                                & 7  & 4 / 7 ($N=2,3,4,8$) & 7 / 7 (100\%) \\
+Strongly Convex $\kappa = 10$ \texttt{TV-HB} $f$-gap ($N = 2,\dots,5$)                                & 4  & 1 / 4 ($N=5$)   & 4 / 4 (100\%) \\
+Other Finite-$N$ Families (\texttt{TV-HB} $g$-norm, OptGD, Non-Silver, Anytime)                       & 20 & ---             & 20 / 20 (100\%) \\
+\midrule
+\textbf{Total JSON SOS Certificates}                                                                  & \textbf{46} & \textbf{20 / 46} & \textbf{46 / 46 (100\%)} \\
+\midrule
+First-Principles Calculus (\texttt{SmoothHypoconvex.lean})                                            & 6  & 6 / 6 (100\%)   & --- \\
+$N = 2$ Algebraic Roots \& $\Q[X]$-Irreducibility (\texttt{AlgebraicRoots.lean})                      & 18 & 18 / 18 (100\%) & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Every theorem and certificate is checked by four completely independent zero-float chains:
 \begin{enumerate}
-  \item \textbf{Pure-Kernel Lean~4.37.0 + Mathlib v4.37.0 (\texttt{lean/}):} Six self-contained modules under \texttt{NonconvexHBPEP/} (\texttt{Core}, \texttt{AllNNonconvexHB}, \texttt{FinitePEPEngine}, \texttt{FiniteNonconvexHB}, \texttt{FiniteTVHB}, and \texttt{AlgebraicRoots}) compile cleanly with zero warnings and zero \texttt{sorry}. Running \texttt{CheckAxioms.lean} confirms that all 34 exported master theorems depend strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
-  \item \textbf{Python Zero-Float Verifier (\texttt{python/}):} The stdlib-only script \texttt{verify\_pep\_sos.py} (using \texttt{fractions.Fraction} and \texttt{hashlib}) verifies SHA-256 checksums, exact $f$-balance, exact pivoted $LDL^\top$ with entry-by-entry reconstruction, cubic SOS GD dominance, and exact rational synchronization with Lean~4 across all 46/46 JSON certificates.
+  \item \textbf{Pure-Kernel Lean~4.37.0 + Mathlib v4.37.0 (\texttt{lean/}):} Seven self-contained modules under \texttt{NonconvexHBPEP/} (\texttt{Core}, \texttt{SmoothHypoconvex}, \texttt{AllNNonconvexHB}, \texttt{FinitePEPEngine}, \texttt{FiniteNonconvexHB}, \texttt{FiniteTVHB}, and \texttt{AlgebraicRoots}) compile cleanly with zero warnings and zero \texttt{sorry}. Running \texttt{CheckAxioms.lean} confirms that all 67 exported master theorems depend strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+  \item \textbf{Python Zero-Float Verifier and Sync Guards (\texttt{python/}):} The standard-library script \texttt{verify\_pep\_sos.py} (run with \texttt{-{}-check-lean} and \texttt{-{}-check-paper}, using \texttt{fractions.\allowbreak Fraction} and \texttt{hashlib}) verifies SHA-256 checksums, exact $f$-balance, exact pivoted $LDL^\top$ with entry-by-entry reconstruction, cubic SOS GD dominance, exact rational synchronization with Lean~4 across all 20 formalized certificates, and exact numerical synchronization with every table and prose bound of this LaTeX manuscript across all 46/46 certificates.
   \item \textbf{Julia Zero-Float Verifier (\texttt{julia/}):} The stdlib-only script \texttt{verify\_pep\_sos.jl} (using \texttt{Rational\{BigInt\}} with zero external packages) independently verifies all 46/46 certificates via exact pivoted $LDL^\top$ and reconstruction.
   \item \textbf{Strict C99 Zero-Float Verifier (\texttt{c99/}):} The file \texttt{verify\_pep\_sos.c}, compiled under strict C99 flags (\texttt{-std=c99}, \texttt{-O2}, \texttt{-Wall}, \texttt{-Wextra}, \texttt{-Werror}) without floating-point types or external libraries, implements arbitrary-precision signed \texttt{BigInt}/\texttt{BigRat} arithmetic and exact fraction-free diagonal-pivoted Bareiss PSD certification across all 46/46 certificates in under $0.3\,\mathrm{s}$.
 \end{enumerate}
 
 \section{Conclusion}
 
-By moving beyond consecutive one-step descent inequalities to coupled two-step non-consecutive interpolation and a shift-invariant $3\times 3$ quadratic Lyapunov potential, we have proved that constant Polyak Heavy-Ball strictly beats the exact minimax optimal gradient descent rate on smooth nonconvex and hypoconvex functions for \emph{all} horizons $N \ge 2$ on any real inner product space. Combined with our direct unconstrained Super-Silver \texttt{TV-HB} certificates, exact $N=2$ quartic minimal polynomials, pure-kernel Lean~4.37.0 formalization, and triple-independent zero-float verifiers across all 46 exact rational certificates, these results establish a completely machine-checked foundation for nonconvex and super-silver momentum complexity.
+By moving beyond consecutive one-step descent inequalities to coupled two-step non-consecutive interpolation and a shift-invariant $3\times 3$ quadratic Lyapunov potential, we have proved from first principles that constant Polyak Heavy-Ball strictly improves the optimal asymptotic slope of constant-stepsize gradient descent on smooth nonconvex and hypoconvex functions on any real inner product space, with formally verified crossover thresholds $N_0 \in \{2{,}089,\; 1{,}918,\; 372,\; 123,\; 47\}$ and complete finite-horizon certification for $N \in \{2,\dots,6\}$. Combined with our finite-horizon ($N \le 8$) convex and strongly convex \texttt{TV-HB} certificates, exact $\Q[X]$-irreducible $N = 2$ minimal polynomials, 67 pure-kernel Lean~4.37.0 theorems, and triple-independent zero-float verifiers with automated Lean and LaTeX synchronization guards across all 46 certificates, these results establish a transparent, machine-checked foundation for nonconvex and finite-horizon momentum complexity.
 
 \begin{thebibliography}{15}
 

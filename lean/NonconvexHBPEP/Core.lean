@@ -1171,5 +1171,50 @@ lemma cGD_m1_peak : cGD (-1) (2 / Real.sqrt 3) = 8 / (3 * Real.sqrt 3) := by
   field_simp [hne]
   nlinarith [h3]
 
+/-- At `μ = -1`, `cGD (-1) h ≤ 8 / (3 √3)` for every stepsize `h ≥ 0`. -/
+lemma cGD_m1_le_peak {h : ℝ} (hh : 0 ≤ h) : cGD (-1) h ≤ 8 / (3 * Real.sqrt 3) := by
+  unfold cGD
+  have h3pos : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+  have h3ne : Real.sqrt 3 ≠ 0 := ne_of_gt h3pos
+  have h3sq : (Real.sqrt 3) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hdiff :
+      8 / (3 * Real.sqrt 3) - h * (4 - 2 * (1 + (-1 : ℝ)) * h + (-1 : ℝ) * h ^ 2) /
+          (2 - (1 + (-1 : ℝ)) * h) =
+        (1 / 2 : ℝ) * (h + 4 / Real.sqrt 3) * (h - 2 / Real.sqrt 3) ^ 2 := by
+    have h3cu : Real.sqrt 3 ^ 3 = 3 * Real.sqrt 3 := by rw [pow_succ, h3sq]
+    field_simp [h3ne]
+    ring_nf
+    rw [h3cu, h3sq]
+    ring
+  have hnn : 0 ≤ (1 / 2 : ℝ) * (h + 4 / Real.sqrt 3) * (h - 2 / Real.sqrt 3) ^ 2 := by
+    have h1 : 0 ≤ h + 4 / Real.sqrt 3 := by positivity
+    exact mul_nonneg (mul_nonneg (by norm_num) h1) (sq_nonneg _)
+  linarith
+
+/-- Generic exact crossover lemma: if `c₀ ≤ 1` and at integer `N₀ ≥ 1` the effective slope
+`c₁ - (1 - c₀) / N₀` strictly dominates `cGD μ h`, then for every `N ≥ N₀`, the Heavy-Ball
+denominator strictly exceeds the constant-GD denominator under BOTH `with_lb` and `no_lb`. -/
+lemma crossover_from_eff_slope {μ c₀ c₁ : ℝ} {N₀ : ℕ} (hN₀ : 1 ≤ N₀)
+    (hc₀ : c₀ ≤ 1)
+    (heff : ∀ h : ℝ, 0 ≤ h → (1 + μ) * h < 2 → cGD μ h < c₁ - (1 - c₀) / (N₀ : ℝ)) :
+    ∀ N : ℕ, N₀ ≤ N → ∀ h : ℝ, 0 ≤ h → (1 + μ) * h < 2 →
+      (1 : ℝ) + cGD μ h * (N : ℝ) < c₀ + c₁ * (N : ℝ) ∧
+      cGD μ h * (N : ℝ) < (c₀ - 1) + c₁ * (N : ℝ) := by
+  intro N hN h hh hdom
+  have hN0_pos : (0 : ℝ) < (N₀ : ℝ) := by exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hN₀)
+  have hN_ge : (N₀ : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hN_pos : (0 : ℝ) < (N : ℝ) := lt_of_lt_of_le hN0_pos hN_ge
+  have hlt := heff h hh hdom
+  have h1 : cGD μ h * (N : ℝ) < (c₁ - (1 - c₀) / (N₀ : ℝ)) * (N : ℝ) :=
+    mul_lt_mul_of_pos_right hlt hN_pos
+  have h2 : (1 - c₀) / (N : ℝ) ≤ (1 - c₀) / (N₀ : ℝ) :=
+    div_le_div_of_nonneg_left (by linarith) hN0_pos hN_ge
+  have h3 : 1 - c₀ ≤ ((1 - c₀) / (N₀ : ℝ)) * (N : ℝ) := by
+    have := mul_le_mul_of_nonneg_right h2 (le_of_lt hN_pos)
+    have hNne : (N : ℝ) ≠ 0 := ne_of_gt hN_pos
+    rw [div_mul_cancel₀ _ hNne] at this
+    exact this
+  constructor <;> nlinarith
+
 end NonconvexHBPEP
 

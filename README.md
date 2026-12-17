@@ -1,6 +1,6 @@
-# Nonconvex and Hypoconvex Heavy-Ball Strictly Beats Optimal Gradient Descent for All $N \ge 2$
+# Constant Heavy-Ball Improves the Optimal Asymptotic Slope of Constant-Stepsize Gradient Descent on Nonconvex and Hypoconvex Functions
 
-**Exact Rational SOS Certificates, Super-Silver Time-Varying Heavy-Ball, and Pure-Kernel Lean 4.37.0 Formalization**
+**Exact Rational SOS Certificates, First-Principles Pure-Kernel Lean 4.37.0 Formalization, and Triple Zero-Float Verification (v1.1.0)**
 
 **Author:** Ivan Bešević (Independent Researcher, ORCID: [0009-0004-4124-1465](https://orcid.org/0009-0004-4124-1465), `b.ivan.fr@gmail.com`)
 
@@ -8,33 +8,50 @@
 
 ## Overview
 
-This repository provides a **100% pure-kernel Lean 4.37.0 + Mathlib v4.37.0** formalization, **46 exact rational Sum-of-Squares (SOS) certificates** (`data/*.json` with SHA-256 manifest), **triple-independent zero-float verifiers** (Python, Julia, strict C99), and the accompanying **AMS LaTeX paper** (`paper/Nonconvex_HB_PEP_Lean4.pdf`).
+This repository provides a **100% pure-kernel Lean 4.37.0 + Mathlib v4.37.0** formalization (**67 audited master theorems**, including first-principles derivations of interpolation and descent lower bounds from Mathlib Fréchet differentiability), **46 exact rational Sum-of-Squares (SOS) certificates** (`data/*.json` with SHA-256 manifest), **triple-independent zero-float verifiers** (Python, Julia, strict C99) with automated Lean and LaTeX synchronization guards, and the accompanying **AMS LaTeX paper** (`paper/Nonconvex_HB_PEP_Lean4.pdf`).
 
-### 1. Flagship Result I: All-$N$ Nonconvex & Hypoconvex Heavy-Ball Beats Optimal GD ($\forall N \ge 2$)
+### 1. Flagship Result I: All-$N$ Nonconvex & Hypoconvex Heavy-Ball Slope Improvement & Exact Crossovers
 
-By coupling the non-consecutive two-step Taylor–Hendrickx–Glineur interpolation inequality $Q_{k+1,k-1}^{\mu,L} \ge 0$ with a shift-invariant $3\times 3$ positive definite quadratic Lyapunov potential on $(x_k - x_{k-1}, \nabla f(x_{k-1}), \nabla f(x_k))$, we prove directly on **every real inner product space $E$** and for **all $N \ge 2$** that constant Polyak Heavy-Ball strictly beats the exact minimax optimal gradient descent asymptotic slope $c_{\mathrm{GD}}^\star(\mu)$:
+By coupling the non-consecutive two-step Taylor–Hendrickx–Glineur interpolation inequality $Q_{k+1,k-1}^{\mu,L} \ge 0$ with a shift-invariant $3\times 3$ positive definite quadratic Lyapunov potential on $(x_k - x_{k-1}, \nabla f(x_{k-1}), \nabla f(x_k))$, we prove **from first principles** on **every real inner product space $E$** and for **all $N \ge 2$** that constant Polyak Heavy-Ball achieves a valid worst-case bound whose asymptotic slope $c_1$ strictly exceeds the exact minimax optimal constant-stepsize gradient descent slope $c_{\mathrm{GD}}^\star(\mu)$:
 
 $$\min_{0 \le k \le N} \|\nabla f(x_k)\|^2 \;\le\; \frac{2L}{c_0 + c_1 N}\,(f(x_0) - f_\star), \qquad c_1 > c_{\mathrm{GD}}^\star(\mu).$$
 
-| Function class ($\mu/L$) | Schedule $(\alpha, \beta)$ | Certified $c_1$ | Optimal GD $c_{\mathrm{GD}}^\star(\mu)$ | All-$N$ Gain | Lean 4 Theorem (`NonconvexHBPEP`) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Smooth nonconvex ($-1$, clean) | $(23/20, 1/50)$ | $77007/50000 = 1.540140$ | $8/(3\sqrt{3}) \approx 1.539601$ | **`+0.03503%`** | `all_n_hb_mu_m1_clean_with_lb` |
-| Smooth nonconvex ($-1$, refined) | $(2877/2500, 793/50000)$ | $308037/200000 = 1.540185$ | $8/(3\sqrt{3}) \approx 1.539601$ | **`+0.03795%`** | `all_n_hb_mu_m1_opt_with_lb` |
-| Hypoconvex ($-1/2$) | $(5/4, 7/200)$ | $8971/5000 = 1.794200$ | $1.789938$ | **`+0.23809%`** | `all_n_hb_mu_m1_2_with_lb` |
-| Hypoconvex ($-1/4$) | $(34/25, 31/500)$ | $20979/10000 = 2.097900$ | $2.079160$ | **`+0.90130%`** | `all_n_hb_mu_m1_4_with_lb` |
-| Hypoconvex ($-1/10$) | $(38/25, 1/10)$ | $2561/1000 = 2.561000$ | $2.485232$ | **`+3.04872%`** | `all_n_hb_mu_m1_10_with_lb` |
+Because the shift-invariant Lyapunov intercepts satisfy $c_0^{\mathrm{lb}} < 1$ (and $c_0^{\mathrm{no}} = c_0^{\mathrm{lb}} - 1 < 0$), we formally prove in Lean 4 exact tightest integer crossover thresholds $N_0(\mu/L)$ such that $c_0^{\mathrm{lb}} + c_1 N > 1 + c_{\mathrm{GD}}(h;\mu) N$ and $c_0^{\mathrm{no}} + c_1 N > c_{\mathrm{GD}}(h;\mu) N$ for **all $N \ge N_0$** and every constant GD stepsize $h \in [0, 2/(1+\mu))$. Finite-horizon PEP certificates independently establish strict domination for all $N \in \{2,3,4,5,6\}$, leaving the finite intermediate window $N \in [7, N_0 - 1]$ open for boundary-coupled certificates.
 
-Both the global descent lower-bound convention (`with_lb`: $f(x_k) - f_\star \ge \frac{1}{2L}\|\nabla f(x_k)\|^2$) and the plain lower-bound convention (`no_lb`: $f(x_k) \ge f_\star$) are formally proved for all 5 regimes, together with exact rational cubic SOS proofs that $c_1 > c_{\mathrm{GD}}(h; \mu)$ for all $h \in (0, 2/(1+\mu))$.
+| Function class ($\mu/L$) | Schedule $(\alpha, \beta)$ | Certified $c_1$ | Optimal GD $c_{\mathrm{GD}}^\star(\mu)$ | Slope Gain | Certified $c_0^{\mathrm{lb}}$ | Exact Crossover $N_0$ | First-Principles Lean 4 Theorem |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Smooth nonconvex ($-1$, clean) | $(23/20, 1/50)$ | $77007/50000 = 1.540140$ | $8/(3\sqrt{3}) \approx 1.539601$ | **`+0.03503%`** | $-0.126345$ | $2{,}089$ | `all_n_hb_mu_m1_clean_from_lipschitzGrad` |
+| Smooth nonconvex ($-1$, refined) | $(2877/2500, 793/50000)$ | $308037/200000 = 1.540185$ | $8/(3\sqrt{3}) \approx 1.539601$ | **`+0.03795%`** | $-0.120446$ | $1{,}918$ | `all_n_hb_mu_m1_opt_from_lipschitzGrad` |
+| Hypoconvex ($-1/2$) | $(5/4, 7/200)$ | $8971/5000 = 1.794200$ | $1.789938$ | **`+0.23809%`** | $-0.583815$ | $372$ | `all_n_hb_mu_m1_2_from_differentiable` |
+| Hypoconvex ($-1/4$) | $(34/25, 31/500)$ | $20979/10000 = 2.097900$ | $2.079160$ | **`+0.90130%`** | $-1.290070$ | $123$ | `all_n_hb_mu_m1_4_from_differentiable` |
+| Hypoconvex ($-1/10$) | $(38/25, 1/10)$ | $2561/1000 = 2.561000$ | $2.485232$ | **`+3.04872%`** | $-2.488608$ | $47$ | `all_n_hb_mu_m1_10_from_differentiable` |
 
-### 2. Flagship Result II: Finite-$N$ Nonconvex HB, Super-Silver `TV-HB`, and Exact $N=2$ Algebraic Roots
+In `NonconvexHBPEP/SmoothHypoconvex.lean`, both the Taylor–Hendrickx–Glineur interpolation inequality `SmoothHypoconvexInterp` and the global descent lower bound $(1/(2L))\|\nabla f(x)\|^2 \le f(x) - f_\star$ are derived from first principles using Mathlib's Fréchet derivative (`HasFDerivAt`), Lipschitz gradient, and quadratic convexity (`ConvexOn`). Both `with_lb` and `no_lb` variants are formally proved for all 5 regimes.
 
-Complementing recent recursive time-varying Heavy-Ball constructions (QEDCore 2026) and optimal plain-GD schedules (Altschuler–Parrilo 2023/2025; Das Gupta–Van Parys–Ryu 2024; Grimmer–Shu–Wang 2025/2026), we provide **41 finite-$N$ exact rational SOS certificates**:
+### 2. Flagship Result II: Finite-$N$ Nonconvex HB, Finite-Horizon ($N \le 8$) Convex `TV-HB`, and Exact $\mathbb{Q}[X]$-Irreducible $N=2$ Minimal Polynomials
 
-- **Finite-$N$ Nonconvex Heavy-Ball** ($N = 2,\dots,6$, `with_lb` & `no_lb`): Certified strictly above optimal GD at every horizon; $N = 2, 3, 6$ formalized end-to-end in Lean 4 (`NonconvexHBPEP/FiniteNonconvexHB.lean`).
-- **Direct Unconstrained Super-Silver `TV-HB` (Smooth Convex `f_from_x`, $N = 2,\dots,8$)**: Beats `OBS-F` by **`-24.99%`** already at $N = 8$ ($\rho_8 = 7936197/758771161 \approx 0.0104593$, empirical exponent $p \approx 1.385 > \log_2(1+\sqrt{2})$), with $N = 2, 3, 4, 8$ formalized end-to-end in Lean 4 (`NonconvexHBPEP/FiniteTVHB.lean`).
-- **Strongly Convex $\kappa = 10$ `TV-HB` ($N = 2,\dots,5$)**: Beats optimal variable-stepsize GD by **`-37.91%`** and constant GD by **`-92.90%`** at $N = 5$ ($\rho_5 = 3392452/711338563 \approx 0.0047691$), formalized in Lean 4 (`sc10_tvhb_f_N5_bound`).
+We provide **41 finite-$N$ exact rational SOS certificates**:
+
+- **All 10 Finite-$N$ Nonconvex Heavy-Ball Certificates** ($N = 2,\dots,6$, `with_lb` & `no_lb`): Certified strictly above optimal GD at every horizon; **all 10/10** formalized end-to-end in pure-kernel Lean 4 (`NonconvexHBPEP/FiniteNonconvexHB.lean`).
+- **Finite-Horizon ($N \le 8$) Smooth Convex `TV-HB` (`f_from_x`, $N = 2,\dots,8$)**: Improves upon `OBS-F` by **`-24.99%`** at $N = 8$ ($\rho_8 = 7936197/758771161 \approx 0.0104593$), with $N = 2, 3, 4, 8$ formalized end-to-end in Lean 4 (`NonconvexHBPEP/FiniteTVHB.lean`). This is a certified finite-horizon ($N \le 8$) improvement rather than an asymptotic exponent claim.
+- **Finite-Horizon ($N \le 5$) Strongly Convex $\kappa = 10$ `TV-HB`**: Improves upon optimal variable-stepsize GD by **`-37.91%`** and constant GD by **`-92.90%`** at $N = 5$ ($\rho_5 = 3392452/711338563 \approx 0.0047691$), formalized in Lean 4 (`sc10_tvhb_f_N5_bound`).
 - **Additional Certified Families**: Smooth convex `TV-HB` last-iterate gradient norm ($N = 2,\dots,5$, `-23.35%` vs optimal GD at $N = 5$), non-Silver smooth convex GD gradient norm ($N = 2, 4, 5, 6$), strongly convex $\kappa = 10$ gradient-to-gradient contraction ($N = 2,\dots,5$), and simultaneous anytime convex GD prefixes ($w_k = k^{1.2}$, $k = 1,\dots,4$).
-- **Exact $N = 2$ Quartic Minimal Polynomials** (`NonconvexHBPEP/AlgebraicRoots.lean`): Exact $\mathbb{Z}[x]$ minimal polynomials, root isolation, reciprocity (`OBS-F`), and closed-form radical identities for `TV-HB` $N = 2$, `OBS-F` $N = 2$, and `GD g_from_x` $N = 2$.
+- **Exact $N = 2$ Minimal Polynomials & $\mathbb{Q}[X]$-Irreducibility** (`NonconvexHBPEP/AlgebraicRoots.lean`): Exact root isolation, reciprocity (`OBS-F`), closed-form radical identities, and **pure-kernel irreducibility proofs over $\mathbb{Q}[X]$** (via primitive integer Bézout witnesses, mod-$p$ irreducibility for $p \in \{2, 3, 5\}$, and Gauss's Lemma) for all 9 analytical $N = 2$ PEP optimality-system polynomials.
+
+---
+
+## Formal Verification Coverage Matrix (Lean 4 vs. Triple Zero-Float Verifiers)
+
+| Certificate / Theorem Family | Total | Pure-Kernel Lean 4.37.0 | Python / Julia / C99 Zero-Float |
+| :--- | :---: | :---: | :---: |
+| All-$N$ Nonconvex & Hypoconvex Heavy-Ball ($\mu \in \{-1, -\frac{1}{2}, -\frac{1}{4}, -\frac{1}{10}\}$) | 5 | **5 / 5 (100%)** | **5 / 5 (100%)** |
+| Finite-$N$ Smooth Nonconvex Heavy-Ball ($N = 2,\dots,6$, `with_lb` & `no_lb`) | 10 | **10 / 10 (100%)** | **10 / 10 (100%)** |
+| Smooth Convex `TV-HB` $f$-gap ($N = 2,\dots,8$) | 7 | **4 / 7** ($N = 2, 3, 4, 8$) | **7 / 7 (100%)** |
+| Strongly Convex $\kappa = 10$ `TV-HB` $f$-gap ($N = 2,\dots,5$) | 4 | **1 / 4** ($N = 5$) | **4 / 4 (100%)** |
+| Remaining Finite-$N$ Families (`TV-HB` $g$-norm, OptGD, Non-Silver, Anytime) | 20 | — | **20 / 20 (100%)** |
+| **Total JSON SOS Certificates** | **46** | **20 / 46** | **46 / 46 (100%)** |
+| First-Principles Calculus (`SmoothHypoconvex.lean`) | 6 theorems | **6 / 6 (100%)** | — |
+| $N = 2$ Algebraic Roots & $\mathbb{Q}[X]$-Irreducibility (`AlgebraicRoots.lean`) | 18 theorems | **18 / 18 (100%)** | — |
 
 ---
 
@@ -49,13 +66,13 @@ lake exe cache get
 lake build NonconvexHBPEP
 lake env lean CheckAxioms.lean
 ```
-All **34** exported master theorems compile with **zero warnings**, **zero `sorry`**, **zero `native_decide`**, and report strictly `[propext, Classical.choice, Quot.sound]`.
+All **67** exported master theorems compile with **zero warnings**, **zero `sorry`**, **zero `native_decide`**, and report strictly `[propext, Classical.choice, Quot.sound]`.
 
-### 2. Python Zero-Float Verifier (Stdlib `fractions.Fraction` + Lean Sync)
+### 2. Python Zero-Float Verifier (Stdlib `fractions.Fraction` + Lean & Paper Sync Guards)
 ```bash
-python3 python/verify_pep_sos.py --check-lean
+python3 python/verify_pep_sos.py --check-lean --check-paper
 ```
-Verifies all 46/46 SHA-256 checksums, all 5 All-$N$ Lyapunov SPD(3,4,2) + cubic SOS GD-dominance certificates, all 41 finite-$N$ exact rational $LDL^\top$ SOS certificates, and exact rational synchronization with `lean/NonconvexHBPEP/*.lean`.
+Verifies all 46/46 SHA-256 checksums, all 5 All-$N$ Lyapunov SPD(3,4,2) + cubic SOS GD-dominance certificates, all 41 finite-$N$ exact rational $LDL^\top$ SOS certificates, exact rational synchronization with `lean/NonconvexHBPEP/*.lean` (all 20 formalized certificates), and exact table/prose synchronization with `paper/Nonconvex_HB_PEP_Lean4.tex`.
 
 ### 3. Julia Zero-Float Verifier (Stdlib `Rational{BigInt}`)
 ```bash
@@ -76,29 +93,30 @@ Zero floating-point types, zero `<math.h>`, zero GMP; verifies all 46/46 certifi
 
 ```text
 .
-├── data/                        # 46 exact rational JSON SOS certificates + SHA256SUMS.txt
+├── data/                            # 46 exact rational JSON SOS certificates + SHA256SUMS.txt
 ├── lean/
-│   ├── lean-toolchain           # leanprover/lean4:v4.37.0
-│   ├── lakefile.toml            # Mathlib v4.37.0
-│   ├── CheckAxioms.lean         # Strict #print axioms check across all 34 master theorems
-│   ├── NonconvexHBPEP.lean      # Root library barrel
+│   ├── lean-toolchain               # leanprover/lean4:v4.37.0
+│   ├── lakefile.toml                # Mathlib v4.37.0
+│   ├── CheckAxioms.lean             # Strict #print axioms check across all 67 master theorems
+│   ├── NonconvexHBPEP.lean          # Root library barrel
 │   └── NonconvexHBPEP/
-│       ├── Core.lean            # Hilbert-space interpolation, Cholesky+SDD positivity, Lyapunov engine
-│       ├── AllNNonconvexHB.lean # All 5 All-N nonconvex & hypoconvex Heavy-Ball theorems
-│       ├── FinitePEPEngine.lean # Finite-N convex & nonconvex PEP Hilbert-space engine
-│       ├── FiniteNonconvexHB.lean # Finite-N nonconvex HB N = 2, 3, 6
-│       ├── FiniteTVHB.lean      # Super-Silver TV-HB N = 2, 3, 4, 8 + SC kappa=10 N = 5
-│       └── AlgebraicRoots.lean  # 9 exact N = 2 minimal polynomial & radical theorems
-├── python/verify_pep_sos.py     # Zero-float Python stdlib verifier + Lean sync checker
-├── julia/verify_pep_sos.jl      # Zero-float Julia stdlib Rational{BigInt} verifier
-├── c99/verify_pep_sos.c         # Strict C99 zero-float BigInt + Bareiss verifier
+│       ├── Core.lean                # Hilbert-space interpolation, Cholesky+SDD positivity, Lyapunov engine
+│       ├── SmoothHypoconvex.lean    # First-principles derivation of interpolation & descent lower bound
+│       ├── AllNNonconvexHB.lean     # All 5 All-N theorems, exact crossovers N0, & first-principles master theorems
+│       ├── FinitePEPEngine.lean     # Finite-N convex & nonconvex (with_lb & no_lb) PEP Hilbert-space engine
+│       ├── FiniteNonconvexHB.lean   # All 10 finite-N nonconvex HB theorems (N = 2..6, with_lb & no_lb)
+│       ├── FiniteTVHB.lean          # Finite-horizon TV-HB N = 2, 3, 4, 8 + SC kappa=10 N = 5
+│       └── AlgebraicRoots.lean      # 9 root/radical theorems + 9 exact Q[X]-irreducibility theorems
+├── python/verify_pep_sos.py         # Zero-float Python stdlib verifier + Lean & Paper sync checkers
+├── julia/verify_pep_sos.jl          # Zero-float Julia stdlib Rational{BigInt} verifier
+├── c99/verify_pep_sos.c             # Strict C99 zero-float BigInt + Bareiss verifier
 ├── paper/
 │   ├── Nonconvex_HB_PEP_Lean4.tex
 │   ├── Nonconvex_HB_PEP_Lean4.pdf
-│   └── figures/                 # Quantitative vector PDF plots
-├── .github/workflows/ci.yml     # 5-job CI (Python, C99, Julia, Lean 4.37.0, LaTeX)
+│   └── figures/                     # Quantitative vector PDF plots
+├── .github/workflows/ci.yml         # 5-job CI (Python+Sync, C99, Julia, Lean 4.37.0, LaTeX)
 ├── CITATION.cff
-└── LICENSE                      # MIT
+└── LICENSE                          # MIT
 ```
 
 ## License

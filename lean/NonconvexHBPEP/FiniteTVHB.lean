@@ -5,7 +5,7 @@ public import NonconvexHBPEP.FinitePEPEngine
 @[expose] public section
 
 /-!
-# Flagship Super-Silver Time-Varying Heavy-Ball (`TV-HB`) Theorems
+# Flagship Finite-Horizon Time-Varying Heavy-Ball (`TV-HB`) Theorems
 
 Pure-kernel Lean 4.37.0 Hilbert-space proofs (`∀ E [InnerProductSpace ℝ E]`, `∀ L > 0`)
 certifying exact rational function-value bounds `f(x_N) - f(x_★) ≤ C_N · L · ‖x_0 - x_★‖²`

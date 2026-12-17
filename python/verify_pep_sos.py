@@ -27,6 +27,8 @@ Verifies:
          P^T S P == L D L^T with all D_rr >= 0.
   4. Optional `--check-lean` check verifying exact rational synchronization between
      `data/*.json` and the pure-kernel Lean 4 formalization in `lean/`.
+  5. Optional `--check-paper` check verifying exact numerical synchronization between
+     `data/*.json` and the tables/prose of `paper/Nonconvex_HB_PEP_Lean4.tex`.
 """
 
 import argparse
@@ -523,7 +525,7 @@ def check_lean_sync(repo_root: str) -> int:
                 with open(os.path.join(root, fn), "r", encoding="utf-8") as fp:
                     lean_corpus += fp.read() + "\n"
 
-    # Extract all exact rational tokens appearing in Lean files (a / b or integers)
+    # Extract all exact rational tokens appearing in Lean files (all 20 formalized certificates)
     checks = [
         ("all_n_nonconvex_mu_m1_clean.json", ["c_slope_exact", "alpha", "beta", "cf"]),
         ("all_n_nonconvex_mu_m1_opt.json", ["c_slope_exact", "alpha", "beta", "cf"]),
@@ -531,8 +533,15 @@ def check_lean_sync(repo_root: str) -> int:
         ("all_n_hypoconvex_mu_m1_4.json", ["c_slope_exact", "alpha", "beta", "cf"]),
         ("all_n_hypoconvex_mu_m1_10.json", ["c_slope_exact", "alpha", "beta", "cf"]),
         ("nc_hb_N2_with_lb.json", ["rho"]),
+        ("nc_hb_N2_no_lb.json", ["rho"]),
         ("nc_hb_N3_with_lb.json", ["rho"]),
+        ("nc_hb_N3_no_lb.json", ["rho"]),
+        ("nc_hb_N4_with_lb.json", ["rho"]),
+        ("nc_hb_N4_no_lb.json", ["rho"]),
+        ("nc_hb_N5_with_lb.json", ["rho"]),
+        ("nc_hb_N5_no_lb.json", ["rho"]),
         ("nc_hb_N6_with_lb.json", ["rho"]),
+        ("nc_hb_N6_no_lb.json", ["rho"]),
         ("conv_tvhb_f_N2.json", ["rho"]),
         ("conv_tvhb_f_N3.json", ["rho"]),
         ("conv_tvhb_f_N4.json", ["rho"]),
@@ -555,6 +564,181 @@ def check_lean_sync(repo_root: str) -> int:
     return verified
 
 
+def format_fraction_dec(q: Fraction, digits: int) -> str:
+    """Zero-float exact decimal rounding of a Fraction to `digits` decimal places."""
+    sign = "-" if q < 0 else ""
+    aq = -q if q < 0 else q
+    scale = 10 ** digits
+    scaled_num = aq.numerator * scale
+    quot, rem = divmod(scaled_num, aq.denominator)
+    if 2 * rem > aq.denominator or (2 * rem == aq.denominator and quot % 2 == 1):
+        quot += 1
+    int_part, frac_part = divmod(quot, scale)
+    return f"{sign}{int_part}.{frac_part:0{digits}d}"
+
+
+def check_paper_sync(repo_root: str) -> int:
+    """Verify zero-float synchronization between data/*.json and paper/Nonconvex_HB_PEP_Lean4.tex."""
+    data_dir = os.path.join(repo_root, "data")
+    tex_path = os.path.join(repo_root, "paper", "Nonconvex_HB_PEP_Lean4.tex")
+    if not os.path.isfile(tex_path):
+        raise FileNotFoundError(f"LaTeX paper not found: {tex_path}")
+    tex = open(tex_path, "r", encoding="utf-8").read()
+
+    def extract_table(label: str) -> str:
+        m = re.search(
+            rf"\\label\{{{re.escape(label)}\}}.*?\\begin\{{tabular\}}(.*?)\\end\{{tabular\}}",
+            tex,
+            flags=re.S,
+        )
+        if not m:
+            raise AssertionError(f"Paper sync failed: could not locate table \\label{{{label}}}")
+        return m.group(1)
+
+    verified = 0
+
+    # 1. Table 1 (tab:all_n): verify c_1 (exact + decimal), c_0^{lb}, c_0^{no} (if shown), N_0
+    tab1 = extract_table("tab:all_n")
+    all_n_spec = [
+        ("all_n_nonconvex_mu_m1_clean.json", r"-1\$?\s*\(clean\)", "2089"),
+        ("all_n_nonconvex_mu_m1_opt.json", r"-1\$?\s*\(refined\)", "1918"),
+        ("all_n_hypoconvex_mu_m1_2.json", r"-1/2", "372"),
+        ("all_n_hypoconvex_mu_m1_4.json", r"-1/4", "123"),
+        ("all_n_hypoconvex_mu_m1_10.json", r"-1/10", "47"),
+    ]
+    tab1_rows = [ln.strip() for ln in tab1.splitlines() if "&" in ln and "\\\\" in ln and not ln.strip().startswith("%")]
+    for fname, row_pat, n0_str in all_n_spec:
+        cert = json.load(open(os.path.join(data_dir, fname), "r", encoding="utf-8"))
+        c1 = F(cert["c_slope_exact"])
+        c0_lb = F(cert["boundary"]["c0_with_lb"])
+        c0_no = F(cert["boundary"]["c0_no_lb"])
+        matched = [r for r in tab1_rows if re.search(row_pat, r.split("&")[0])]
+        if len(matched) != 1:
+            raise AssertionError(f"Paper sync failed: expected 1 row matching {row_pat} in tab:all_n, got {len(matched)}")
+        row = matched[0]
+        # Exact rational c1
+        frac_pat = rf"\\frac\{{{c1.numerator}\}}\{{{c1.denominator}\}}"
+        if not re.search(frac_pat, row):
+            raise AssertionError(f"Paper sync failed: {fname} c1={c1} not found in tab:all_n row: {row}")
+        verified += 1
+        # Decimal c1 (6 dp)
+        c1_dec = format_fraction_dec(c1, 6)
+        if c1_dec not in row:
+            raise AssertionError(f"Paper sync failed: {fname} c1 decimal {c1_dec} not found in tab:all_n row: {row}")
+        verified += 1
+        # Decimal c0_lb (check exact match to printed precision, 5..8 dp)
+        c0_matches = re.findall(r"-\d+\.\d{5,8}", row)
+        if not c0_matches:
+            raise AssertionError(f"Paper sync failed: no negative c0 decimal found in tab:all_n row: {row}")
+        printed_c0_lb = c0_matches[0]
+        dp = len(printed_c0_lb.split(".")[1])
+        expected_c0_lb = format_fraction_dec(c0_lb, dp)
+        if printed_c0_lb != expected_c0_lb:
+            raise AssertionError(
+                f"Paper sync failed: {fname} tab:all_n printed c0_lb={printed_c0_lb}, expected {expected_c0_lb} (exact={float_free_str(c0_lb)})"
+            )
+        verified += 1
+        if len(c0_matches) >= 2:
+            printed_c0_no = c0_matches[1]
+            dp_no = len(printed_c0_no.split(".")[1])
+            expected_c0_no = format_fraction_dec(c0_no, dp_no)
+            if printed_c0_no != expected_c0_no:
+                raise AssertionError(
+                    f"Paper sync failed: {fname} tab:all_n printed c0_no={printed_c0_no}, expected {expected_c0_no}"
+                )
+            verified += 1
+        # Crossover N0 (allow optional LaTeX comma like 1{,}918)
+        row_clean = row.replace("{,}", "").replace(",", "")
+        if not re.search(rf"\b{n0_str}\b", row_clean):
+            raise AssertionError(f"Paper sync failed: {fname} crossover N0={n0_str} not found in tab:all_n row: {row}")
+        verified += 1
+
+    # 2. Table 2 (tab:finite_nc): verify all 10 finite-N nonconvex rho & tau_HB
+    tab2 = extract_table("tab:finite_nc")
+    tab2_rows = [ln.strip() for ln in tab2.splitlines() if "&" in ln and "\\\\" in ln and not ln.strip().startswith("%")]
+    for N in range(2, 7):
+        for mode in ("with_lb", "no_lb"):
+            fname = f"nc_hb_N{N}_{mode}.json"
+            cert = json.load(open(os.path.join(data_dir, fname), "r", encoding="utf-8"))
+            rho = F(cert["rho"])
+            tau = F(cert["tau_exact"])
+            mode_tex = mode.replace("_", r"\_")
+            matched = [r for r in tab2_rows if re.match(rf"^{N}\s*&", r) and mode_tex in r]
+            if len(matched) != 1:
+                raise AssertionError(f"Paper sync failed: expected 1 row for {fname} in tab:finite_nc, got {len(matched)}")
+            row = matched[0]
+            rho_pat = rf"{rho.numerator}\s*/\s*{rho.denominator}"
+            if not re.search(rho_pat, row):
+                raise AssertionError(f"Paper sync failed: {fname} rho={rho} not found in tab:finite_nc row: {row}")
+            verified += 1
+            tau_dec = format_fraction_dec(tau, 8)
+            if tau_dec not in row:
+                raise AssertionError(f"Paper sync failed: {fname} tau={tau_dec} not found in tab:finite_nc row: {row}")
+            verified += 1
+
+    # 3. Table 3 (tab:tvhb): verify conv_tvhb_f N=2..8, sc10_tvhb_f N=2..5, sc10_gd_f N=2..5
+    tab3 = extract_table("tab:tvhb")
+    parts = re.split(r"\\multicolumn\{7\}\{c\}", tab3)
+    if len(parts) < 3:
+        raise AssertionError("Paper sync failed: tab:tvhb missing (a)/(b) subtables")
+    tab3a_rows = [ln.strip() for ln in parts[1].splitlines() if "&" in ln and "\\\\" in ln and re.match(r"^\d+\s*&", ln.strip())]
+    tab3b_rows = [ln.strip() for ln in parts[2].splitlines() if "&" in ln and "\\\\" in ln and re.match(r"^\d+\s*&", ln.strip())]
+
+    for N in range(2, 9):
+        fname = f"conv_tvhb_f_N{N}.json"
+        cert = json.load(open(os.path.join(data_dir, fname), "r", encoding="utf-8"))
+        rho = F(cert["rho"])
+        matched = [r for r in tab3a_rows if re.match(rf"^{N}\s*&", r)]
+        if len(matched) != 1:
+            raise AssertionError(f"Paper sync failed: expected 1 row for {fname} in tab:tvhb(a)")
+        row = matched[0]
+        if not re.search(rf"{rho.numerator}\s*/\s*{rho.denominator}", row):
+            raise AssertionError(f"Paper sync failed: {fname} rho={rho} not found in tab:tvhb(a)")
+        if format_fraction_dec(rho, 8) not in row:
+            raise AssertionError(f"Paper sync failed: {fname} decimal {format_fraction_dec(rho, 8)} not found in tab:tvhb(a)")
+        verified += 2
+
+    for N in range(2, 6):
+        c_hb = json.load(open(os.path.join(data_dir, f"sc10_tvhb_f_N{N}.json"), "r", encoding="utf-8"))
+        c_gd = json.load(open(os.path.join(data_dir, f"sc10_gd_f_N{N}.json"), "r", encoding="utf-8"))
+        rho_hb = F(c_hb["rho"])
+        rho_gd = F(c_gd["rho"])
+        matched = [r for r in tab3b_rows if re.match(rf"^{N}\s*&", r)]
+        if len(matched) != 1:
+            raise AssertionError(f"Paper sync failed: expected 1 row for sc10 N={N} in tab:tvhb(b)")
+        row = matched[0]
+        if not re.search(rf"{rho_hb.numerator}\s*/\s*{rho_hb.denominator}", row):
+            raise AssertionError(f"Paper sync failed: sc10_tvhb_f_N{N} rho={rho_hb} not found in tab:tvhb(b)")
+        if format_fraction_dec(rho_hb, 8) not in row:
+            raise AssertionError(f"Paper sync failed: sc10_tvhb_f_N{N} decimal {format_fraction_dec(rho_hb, 8)} not found in tab:tvhb(b)")
+        if format_fraction_dec(rho_gd, 8) not in row:
+            raise AssertionError(f"Paper sync failed: sc10_gd_f_N{N} decimal {format_fraction_dec(rho_gd, 8)} not found in tab:tvhb(b)")
+        verified += 3
+
+    # 4. Non-Silver convex GD gradient norm G_2, G_4, G_5, G_6 in prose
+    for N in (2, 4, 5, 6):
+        cert = json.load(open(os.path.join(data_dir, f"conv_gd_g_N{N}.json"), "r", encoding="utf-8"))
+        rho = F(cert["rho"])
+        dec = format_fraction_dec(rho, 8)
+        if dec not in tex:
+            raise AssertionError(f"Paper sync failed: conv_gd_g_N{N} decimal {dec} not found in paper")
+        verified += 1
+
+    # 5. Anytime k^1.2 exact rational stepsizes in prose
+    anytime_cert = json.load(open(os.path.join(data_dir, "anytime_k12_N4_prefix4.json"), "r", encoding="utf-8"))
+    for h_str in anytime_cert["params"]["h"]:
+        hq = F(h_str)
+        if not re.search(rf"\\frac\{{{hq.numerator}\}}\{{{hq.denominator}\}}", tex):
+            raise AssertionError(f"Paper sync failed: anytime stepsize {hq} not found in paper")
+        verified += 1
+
+    return verified
+
+
+def float_free_str(q: Fraction) -> str:
+    return f"{q.numerator}/{q.denominator}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Zero-float exact rational PEP & Lyapunov SOS verifier.")
     parser.add_argument(
@@ -563,6 +747,7 @@ def main() -> int:
         help="Path to directory containing JSON certificates and SHA256SUMS.txt",
     )
     parser.add_argument("--check-lean", action="store_true", help="Also verify bit-for-bit sync with Lean 4 sources")
+    parser.add_argument("--check-paper", action="store_true", help="Also verify exact sync with paper/Nonconvex_HB_PEP_Lean4.tex")
     args = parser.parse_args()
 
     n_hashes = verify_sha256sums(args.data_dir)
@@ -591,10 +776,14 @@ def main() -> int:
 
     print(f"[PYTHON ZERO-FLOAT] PASS: {n_all_n} All-N Lyapunov + {n_finite} Finite-N PEP = {n_all_n + n_finite}/46 verified.")
 
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if args.check_lean:
-        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         n_sync = check_lean_sync(repo_root)
         print(f"[LEAN SYNC] PASS: {n_sync} flagship exact rational constants verified in Lean 4 sources.")
+
+    if args.check_paper:
+        n_paper = check_paper_sync(repo_root)
+        print(f"[PAPER SYNC] PASS: {n_paper} paper table/prose constants verified against JSON certificates.")
 
     return 0
 

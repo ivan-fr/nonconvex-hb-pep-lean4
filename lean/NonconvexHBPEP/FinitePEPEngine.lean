@@ -39,7 +39,7 @@ def convexFResQ (N : ℕ) (lam : List (Fin (N + 2) × Fin (N + 2) × ℚ)) (k : 
   - (lam.map fun e => ((if e.1.val = k.val then e.2.2 else 0) -
                        (if e.2.1.val = k.val then e.2.2 else 0) : ℚ)).sum
 
-/-- Assemble the exact rational Gram matrix for a nonconvex `nc_ming_from_f` PEP certificate. -/
+/-- Assemble the exact rational Gram matrix for a nonconvex `nc_ming_from_f` PEP certificate (`with_lb`). -/
 def nonconvexGramMatQ (N : ℕ) (μ : ℚ)
     (X G : Fin (N + 1) → Fin (N + 1) → ℚ)
     (lam : List (Fin (N + 1) × Fin (N + 1) × ℚ))
@@ -48,6 +48,16 @@ def nonconvexGramMatQ (N : ℕ) (μ : ℚ)
   -(∑ k : Fin (N + 1), tau_w k * (G k a * G k b))
   - (lam.map fun e => e.2.2 * interpMatQ (X e.1) (X e.2.1) (G e.1) (G e.2.1) μ 1 a b).sum
   + ∑ k : Fin (N + 1), (nu_lb k * (1 / 2)) * (G k a * G k b)
+
+/-- Assemble the exact rational Gram matrix for a nonconvex `nc_ming_from_f` PEP certificate (`no_lb`,
+assuming only `f (pts k) ≥ f_star`). -/
+def nonconvexGramMatNoLbQ (N : ℕ) (μ : ℚ)
+    (X G : Fin (N + 1) → Fin (N + 1) → ℚ)
+    (lam : List (Fin (N + 1) × Fin (N + 1) × ℚ))
+    (tau_w : Fin (N + 1) → ℚ)
+    (a b : Fin (N + 1)) : ℚ :=
+  -(∑ k : Fin (N + 1), tau_w k * (G k a * G k b))
+  - (lam.map fun e => e.2.2 * interpMatQ (X e.1) (X e.2.1) (G e.1) (G e.2.1) μ 1 a b).sum
 
 /-- Exact rational function-value residual for `nc_ming_from_f` at point `k : Fin (N + 1)`. -/
 def nonconvexFResQ (N : ℕ) (ρ : ℚ)
@@ -108,6 +118,22 @@ lemma nonconvexGramMatQ_sym (N : ℕ) (μ : ℚ)
     refine List.map_congr_left fun e _ => ?_
     rw [interpMatQ_sym]
   rw [h1, h2, h3]
+
+lemma nonconvexGramMatNoLbQ_sym (N : ℕ) (μ : ℚ)
+    (X G : Fin (N + 1) → Fin (N + 1) → ℚ)
+    (lam : List (Fin (N + 1) × Fin (N + 1) × ℚ))
+    (tau_w : Fin (N + 1) → ℚ) (a b : Fin (N + 1)) :
+    nonconvexGramMatNoLbQ N μ X G lam tau_w a b =
+    nonconvexGramMatNoLbQ N μ X G lam tau_w b a := by
+  unfold nonconvexGramMatNoLbQ
+  have h1 : ∑ k : Fin (N + 1), tau_w k * (G k a * G k b) =
+      ∑ k : Fin (N + 1), tau_w k * (G k b * G k a) :=
+    Finset.sum_congr rfl fun k _ => by ring
+  have h3 : (lam.map fun e => e.2.2 * interpMatQ (X e.1) (X e.2.1) (G e.1) (G e.2.1) μ 1 a b) =
+      (lam.map fun e => e.2.2 * interpMatQ (X e.1) (X e.2.1) (G e.1) (G e.2.1) μ 1 b a) := by
+    refine List.map_congr_left fun e _ => ?_
+    rw [interpMatQ_sym]
+  rw [h1, h3]
 
 omit [InnerProductSpace ℝ E] in
 private lemma list_f_sum_convex {N : ℕ} (f' : E → ℝ) (pts : Fin (N + 2) → E) (xstar : E)
@@ -490,6 +516,190 @@ theorem finite_n_nonconvex_ming_with_lb {N : ℕ} (μ ρ : ℚ) (hμ : μ < 1)
   have hweighted :
       ∑ k : Fin (N + 1), (tau_w k : ℝ) * ‖g' (pts k - x0)‖ ^ 2 ≤ (ρ : ℝ) * f' (pts 0 - x0) := by
     linarith [hQ_list, hLB_sum, hS_pos, hsplit_list, hLB_split, hf_id, hS_eq]
+  set S_img := Finset.image (fun k : Fin (N + 1) => ‖g' (pts k - x0)‖ ^ 2) Finset.univ
+  have hne : S_img.Nonempty := ⟨‖g' (pts 0 - x0)‖ ^ 2, Finset.mem_image.mpr ⟨0, Finset.mem_univ _, rfl⟩⟩
+  have hmem : S_img.min' hne ∈ S_img := Finset.min'_mem S_img hne
+  rcases Finset.mem_image.mp hmem with ⟨kstar, _, hkstar⟩
+  refine ⟨kstar, ?_⟩
+  have hmin_le : ‖g' (pts kstar - x0)‖ ^ 2 ≤ ∑ k : Fin (N + 1), (tau_w k : ℝ) * ‖g' (pts k - x0)‖ ^ 2 := by
+    have hts : ∑ k : Fin (N + 1), (tau_w k : ℝ) = 1 := by
+      rw [← Rat.cast_sum, htau_sum, Rat.cast_one]
+    have h1 : ‖g' (pts kstar - x0)‖ ^ 2 = ∑ k : Fin (N + 1), (tau_w k : ℝ) * ‖g' (pts kstar - x0)‖ ^ 2 := by
+      rw [← Finset.sum_mul, hts, one_mul]
+    rw [h1]
+    refine Finset.sum_le_sum fun k _ => ?_
+    have htk : (0 : ℝ) ≤ (tau_w k : ℝ) := by exact_mod_cast htau_nn k
+    have hkle : ‖g' (pts kstar - x0)‖ ^ 2 ≤ ‖g' (pts k - x0)‖ ^ 2 := by
+      rw [hkstar]
+      exact Finset.min'_le S_img _ (Finset.mem_image.mpr ⟨k, Finset.mem_univ _, rfl⟩)
+    exact mul_le_mul_of_nonneg_left hkle htk
+  have hunit : ‖g' (pts kstar - x0)‖ ^ 2 ≤ (ρ : ℝ) * f' (pts 0 - x0) := le_trans hmin_le hweighted
+  have hgn : ‖g' (pts kstar - x0)‖ ^ 2 = (1 / L) ^ 2 * ‖g (pts kstar)‖ ^ 2 := by
+    simp only [g', sub_add_cancel, norm_smul, Real.norm_eq_abs,
+      abs_of_pos (one_div_pos.mpr hL), mul_pow]
+  have hf0 : f' (pts 0 - x0) = (1 / L) * (f (pts 0) - f_star) := by simp [f', x0]
+  rw [hgn, hf0] at hunit
+  have hmul := mul_le_mul_of_nonneg_left hunit (le_of_lt (sq_pos_of_pos hL))
+  have hLne : L ≠ 0 := ne_of_gt hL
+  have hlhs : L ^ 2 * ((1 / L) ^ 2 * ‖g (pts kstar)‖ ^ 2) = ‖g (pts kstar)‖ ^ 2 := by field_simp [hLne]
+  have hrhs : L ^ 2 * ((ρ : ℝ) * ((1 / L) * (f (pts 0) - f_star))) = (ρ : ℝ) * L * (f (pts 0) - f_star) := by
+    field_simp [hLne]
+  linarith
+
+/-- Universal finite-`N` nonconvex/hypoconvex `nc_ming_from_f` PEP theorem (`no_lb`,
+assuming ONLY `f (pts k) ≥ f_star`) on ANY real inner product space `E` and ANY `L > 0`. -/
+theorem finite_n_nonconvex_ming_no_lb {N : ℕ} (μ ρ : ℚ) (hμ : μ < 1)
+    (X G : Fin (N + 1) → Fin (N + 1) → ℚ)
+    (lam : List (Fin (N + 1) × Fin (N + 1) × ℚ))
+    (nu_lb tau_w : Fin (N + 1) → ℚ)
+    (B : Fin (N + 1) → Fin (N + 1) → ℚ)
+    (hlam : ∀ e ∈ lam, (0 : ℚ) ≤ e.2.2)
+    (hnu : ∀ k : Fin (N + 1), (0 : ℚ) ≤ nu_lb k)
+    (htau_nn : ∀ k : Fin (N + 1), (0 : ℚ) ≤ tau_w k)
+    (htau_sum : ∑ k : Fin (N + 1), tau_w k = 1)
+    (hf_res : ∀ k : Fin (N + 1), nonconvexFResQ N ρ lam nu_lb k = 0)
+    (hsdd : ∀ i : Fin (N + 1),
+      (∑ j ∈ Finset.univ.erase i,
+        |nonconvexGramMatNoLbQ N μ X G lam tau_w i j - ∑ r : Fin (N + 1), B i r * B j r|) ≤
+      nonconvexGramMatNoLbQ N μ X G lam tau_w i i - ∑ r : Fin (N + 1), B i r * B i r)
+    {L : ℝ} (hL : 0 < L)
+    (f : E → ℝ) (g : E → E) (pts : Fin (N + 1) → E) (u : Fin (N + 1) → E) (f_star : ℝ)
+    (h_interp : ∀ i j : Fin (N + 1), SmoothHypoconvexInterp ((μ : ℝ) * L) L f g (pts i) (pts j))
+    (h_lb : ∀ k : Fin (N + 1), f_star ≤ f (pts k))
+    (hX : ∀ i : Fin (N + 1), pts i - pts 0 = ∑ a : Fin (N + 1), (X i a : ℝ) • u a)
+    (hG : ∀ i : Fin (N + 1), (1 / L) • g (pts i) = ∑ a : Fin (N + 1), (G i a : ℝ) • u a) :
+    ∃ k : Fin (N + 1), ‖g (pts k)‖ ^ 2 ≤ (ρ : ℝ) * L * (f (pts 0) - f_star) := by
+  let x0 := pts 0
+  let f' : E → ℝ := fun z => (1 / L) * (f (z + x0) - f_star)
+  let g' : E → E := fun z => (1 / L) • g (z + x0)
+  have hμr : (μ : ℝ) < 1 := by exact_mod_cast hμ
+  have h_interp' : ∀ i j : Fin (N + 1),
+      SmoothHypoconvexInterp (μ : ℝ) 1 f' g' (pts i - x0) (pts j - x0) := by
+    intro i j
+    have h0 := smoothHypoconvexInterp_rescale hL hμr (h_interp i j)
+    unfold SmoothHypoconvexInterp at h0 ⊢
+    have hi : (pts i - x0) + x0 = pts i := sub_add_cancel _ _
+    have hj : (pts j - x0) + x0 = pts j := sub_add_cancel _ _
+    have hsub : (pts i - x0) - (pts j - x0) = pts i - pts j := sub_sub_sub_cancel_right _ _ _
+    have hfdiff : f' (pts i - x0) - f' (pts j - x0) = (1 / L) * f (pts i) - (1 / L) * f (pts j) := by
+      simp only [f', hi, hj]; ring
+    simp only [g', hi, hj, hsub]
+    rw [hfdiff]
+    exact h0
+  have h_lb' : ∀ k : Fin (N + 1), 0 ≤ f' (pts k - x0) := by
+    intro k
+    have hk : f' (pts k - x0) = (1 / L) * (f (pts k) - f_star) := by simp [f']
+    rw [hk]
+    exact mul_nonneg (le_of_lt (one_div_pos.mpr hL)) (sub_nonneg.mpr (h_lb k))
+  have hQ_list : 0 ≤ (lam.map fun e =>
+      (e.2.2 : ℝ) * (f' (pts e.1 - x0) - f' (pts e.2.1 - x0) +
+        quadForm u (fun a b => (interpMatQ (X e.1) (X e.2.1) (G e.1) (G e.2.1) μ 1 a b : ℝ)))).sum := by
+    refine List.sum_nonneg fun y hy => ?_
+    rcases List.mem_map.mp hy with ⟨e, he, rfl⟩
+    have hle : (0 : ℝ) ≤ (e.2.2 : ℝ) := by exact_mod_cast hlam e he
+    have hgi : g' (pts e.1 - x0) = ∑ a : Fin (N + 1), (G e.1 a : ℝ) • u a := by
+      simp only [g', sub_add_cancel]; exact hG e.1
+    have hgj : g' (pts e.2.1 - x0) = ∑ a : Fin (N + 1), (G e.2.1 a : ℝ) • u a := by
+      simp only [g', sub_add_cancel]; exact hG e.2.1
+    have hQ := interp_as_quadForm_rat u (X e.1) (X e.2.1) (G e.1) (G e.2.1) μ 1 hμ f' g'
+      (pts e.1 - x0) (pts e.2.1 - x0) (hX e.1) (hX e.2.1) hgi hgj
+      (by simpa using h_interp' e.1 e.2.1)
+    exact mul_nonneg hle hQ
+  have hLB_sum : 0 ≤ ∑ k : Fin (N + 1), (nu_lb k : ℝ) * f' (pts k - x0) := by
+    refine Finset.sum_nonneg fun k _ => ?_
+    have hnk : (0 : ℝ) ≤ (nu_lb k : ℝ) := by exact_mod_cast hnu k
+    exact mul_nonneg hnk (h_lb' k)
+  have hS_pos : 0 ≤ quadForm u (fun a b => (nonconvexGramMatNoLbQ N μ X G lam tau_w a b : ℝ)) :=
+    quadForm_nonneg_of_cholesky_sdd u (nonconvexGramMatNoLbQ N μ X G lam tau_w) B
+      (nonconvexGramMatNoLbQ_sym N μ X G lam tau_w) hsdd
+  have hf_sum_eq := list_f_sum_nonconvex f' pts x0 lam
+  have hf_id :
+      (lam.map fun e => (e.2.2 : ℝ) * (f' (pts e.1 - x0) - f' (pts e.2.1 - x0))).sum +
+      ∑ k : Fin (N + 1), (nu_lb k : ℝ) * f' (pts k - x0) =
+      (ρ : ℝ) * f' (pts 0 - x0) := by
+    rw [hf_sum_eq, ← Finset.sum_add_distrib]
+    have hval : ∀ k : Fin (N + 1),
+        (((lam.map fun e => ((if e.1.val = k.val then e.2.2 else 0) -
+                             (if e.2.1.val = k.val then e.2.2 else 0) : ℚ)).sum : ℚ) : ℝ) +
+          (nu_lb k : ℝ) =
+        if k.val = 0 then (ρ : ℝ) else 0 := by
+      intro k
+      have hk := hf_res k
+      unfold nonconvexFResQ at hk
+      have hk' : (lam.map fun e => ((if e.1.val = k.val then e.2.2 else 0) -
+                                    (if e.2.1.val = k.val then e.2.2 else 0) : ℚ)).sum + nu_lb k =
+          if k.val = 0 then ρ else 0 := by linarith
+      rw [← Rat.cast_add, hk']
+      split_ifs <;> simp
+    have hsum :
+        ∑ k : Fin (N + 1),
+          ((((lam.map fun e => ((if e.1.val = k.val then e.2.2 else 0) -
+                                (if e.2.1.val = k.val then e.2.2 else 0) : ℚ)).sum : ℚ) : ℝ) *
+              f' (pts k - x0) +
+           (nu_lb k : ℝ) * f' (pts k - x0)) =
+        ∑ k : Fin (N + 1), (if k.val = 0 then (ρ : ℝ) else 0) * f' (pts k - x0) := by
+      refine Finset.sum_congr rfl fun k _ => ?_
+      have hv := hval k
+      calc
+        _ = ((((lam.map fun e => ((if e.1.val = k.val then e.2.2 else 0) -
+                                  (if e.2.1.val = k.val then e.2.2 else 0) : ℚ)).sum : ℚ) : ℝ) +
+              (nu_lb k : ℝ)) * f' (pts k - x0) := by ring
+        _ = (if k.val = 0 then (ρ : ℝ) else 0) * f' (pts k - x0) := by rw [hv]
+    rw [hsum, Finset.sum_eq_single (0 : Fin (N + 1))]
+    · simp
+    · intro b _ hb; have hne : b.val ≠ 0 := fun h => hb (Fin.ext h); simp [hne]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  have hQ_gram := list_quadForm_sum u μ X G lam
+  have hgnorm : ∀ k : Fin (N + 1), ‖g' (pts k - x0)‖ ^ 2 =
+      quadForm u (fun a b => ((G k a * G k b : ℚ) : ℝ)) := by
+    intro k
+    have hgk : g' (pts k - x0) = ∑ a : Fin (N + 1), (G k a : ℝ) • u a := by
+      simp only [g', sub_add_cancel]; exact hG k
+    rw [hgk, norm_sq_linComb]
+    unfold quadForm
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by push_cast; ring
+  have hsum_quad : ∀ (w : Fin (N + 1) → ℚ),
+      ∑ k : Fin (N + 1), (w k : ℝ) * ‖g' (pts k - x0)‖ ^ 2 =
+      quadForm u (fun a b => ((∑ k : Fin (N + 1), w k * (G k a * G k b) : ℚ) : ℝ)) := by
+    intro w
+    have h1 : ∑ k : Fin (N + 1), (w k : ℝ) * ‖g' (pts k - x0)‖ ^ 2 =
+        ∑ k : Fin (N + 1), ∑ a : Fin (N + 1), ∑ b : Fin (N + 1),
+          ((w k : ℝ) * ((G k a * G k b : ℚ) : ℝ)) * ⟪u a, u b⟫ := by
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [hgnorm k]; unfold quadForm
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun b _ => by ring
+    rw [h1]
+    calc
+      ∑ k : Fin (N + 1), ∑ a : Fin (N + 1), ∑ b : Fin (N + 1),
+          ((w k : ℝ) * ((G k a * G k b : ℚ) : ℝ)) * ⟪u a, u b⟫
+          = ∑ a : Fin (N + 1), ∑ k : Fin (N + 1), ∑ b : Fin (N + 1),
+              ((w k : ℝ) * ((G k a * G k b : ℚ) : ℝ)) * ⟪u a, u b⟫ := Finset.sum_comm
+      _ = ∑ a : Fin (N + 1), ∑ b : Fin (N + 1), ∑ k : Fin (N + 1),
+            ((w k : ℝ) * ((G k a * G k b : ℚ) : ℝ)) * ⟪u a, u b⟫ := by
+            refine Finset.sum_congr rfl fun a _ => Finset.sum_comm
+      _ = quadForm u (fun a b => ((∑ k : Fin (N + 1), w k * (G k a * G k b) : ℚ) : ℝ)) := by
+            unfold quadForm
+            refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+            push_cast; rw [Finset.sum_mul]
+  have hS_eq :
+      -(∑ k : Fin (N + 1), (tau_w k : ℝ) * ‖g' (pts k - x0)‖ ^ 2) -
+      (lam.map fun e => (e.2.2 : ℝ) * quadForm u (fun a b =>
+        (interpMatQ (X e.1) (X e.2.1) (G e.1) (G e.2.1) μ 1 a b : ℝ))).sum =
+      quadForm u (fun a b => (nonconvexGramMatNoLbQ N μ X G lam tau_w a b : ℝ)) := by
+    rw [hsum_quad tau_w, hQ_gram]
+    unfold quadForm nonconvexGramMatNoLbQ
+    simp only [← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    push_cast
+    simp only [Finset.sum_neg_distrib]
+    ring
+  have hsplit_list := list_split_f_quad u μ f' pts x0 X G lam
+  have hweighted :
+      ∑ k : Fin (N + 1), (tau_w k : ℝ) * ‖g' (pts k - x0)‖ ^ 2 ≤ (ρ : ℝ) * f' (pts 0 - x0) := by
+    linarith [hQ_list, hLB_sum, hS_pos, hsplit_list, hf_id, hS_eq]
   set S_img := Finset.image (fun k : Fin (N + 1) => ‖g' (pts k - x0)‖ ^ 2) Finset.univ
   have hne : S_img.Nonempty := ⟨‖g' (pts 0 - x0)‖ ^ 2, Finset.mem_image.mpr ⟨0, Finset.mem_univ _, rfl⟩⟩
   have hmem : S_img.min' hne ∈ S_img := Finset.min'_mem S_img hne

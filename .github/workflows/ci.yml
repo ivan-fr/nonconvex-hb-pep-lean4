@@ -16,8 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify all 46 certificates and Lean 4 sync
-        run: python3 python/verify_pep_sos.py --check-lean
+      - name: Verify all 46 certificates, Lean 4 sync, and LaTeX paper sync
+        run: python3 python/verify_pep_sos.py --check-lean --check-paper
 
   c99:
     name: Strict C99 Zero-Float BigInt/Bareiss Verifier
@@ -67,7 +67,7 @@ jobs:
               out,
               flags=re.S,
           )
-          assert len(entries) == 34, f"Expected 34 theorems in CheckAxioms, got {len(entries)}"
+          assert len(entries) == 67, f"Expected 67 theorems in CheckAxioms, got {len(entries)}"
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for name, raw in entries:
               axioms = {a.strip() for a in raw.split(",") if a.strip()}
@@ -102,7 +102,7 @@ jobs:
               code = strip_comments(p.read_text())
               m = forbidden.search(code)
               assert m is None, f"Forbidden token '{m.group(0)}' in {p}"
-          print(f"[LEAN AUDIT] PASS: {len(entries)}/34 theorems strictly in {sorted(allowed)}, zero forbidden tokens.")
+          print(f"[LEAN AUDIT] PASS: {len(entries)}/67 theorems strictly in {sorted(allowed)}, zero forbidden tokens.")
           PY
 
   paper:
