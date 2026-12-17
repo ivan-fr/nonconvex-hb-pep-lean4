@@ -62,15 +62,17 @@ jobs:
           import pathlib, re, sys
 
           out = pathlib.Path("/tmp/axioms.out").read_text()
-          lines = [l.strip() for l in out.splitlines() if "depends on axioms:" in l]
-          assert len(lines) == 34, f"Expected 34 theorems in CheckAxioms, got {len(lines)}"
+          entries = re.findall(
+              r"'([^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",
+              out,
+              flags=re.S,
+          )
+          assert len(entries) == 34, f"Expected 34 theorems in CheckAxioms, got {len(entries)}"
           allowed = {"propext", "Classical.choice", "Quot.sound"}
-          for l in lines:
-              m = re.search(r"\[(.*)\]", l)
-              assert m, f"Malformed axiom line: {l}"
-              axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+          for name, raw in entries:
+              axioms = {a.strip() for a in raw.split(",") if a.strip()}
               extra = axioms - allowed
-              assert not extra, f"Forbidden axioms in {l}: {extra}"
+              assert not extra, f"Forbidden axioms in {name}: {extra}"
 
           # Nested-comment-aware scan for forbidden Lean tokens
           def strip_comments(src: str) -> str:
@@ -100,7 +102,7 @@ jobs:
               code = strip_comments(p.read_text())
               m = forbidden.search(code)
               assert m is None, f"Forbidden token '{m.group(0)}' in {p}"
-          print(f"[LEAN AUDIT] PASS: {len(lines)}/34 theorems strictly in {sorted(allowed)}, zero forbidden tokens.")
+          print(f"[LEAN AUDIT] PASS: {len(entries)}/34 theorems strictly in {sorted(allowed)}, zero forbidden tokens.")
           PY
 
   paper:
