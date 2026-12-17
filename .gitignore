@@ -1,0 +1,23 @@
+# Build artifacts
+lean/.lake/
+c99/verify_pep_sos
+__pycache__/
+*.pyc
+.DS_Store
+
+# LaTeX auxiliary files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# Private / scratch guards
+rust/
+engine/
+private/
+search/
+scratch/
+*.local.*

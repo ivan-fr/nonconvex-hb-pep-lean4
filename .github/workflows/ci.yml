@@ -1,0 +1,125 @@
+name: Four-Chain Zero-Float PEP Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  python:
+    name: Python Zero-Float Verifier & Lean Sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify all 46 certificates and Lean 4 sync
+        run: python3 python/verify_pep_sos.py --check-lean
+
+  c99:
+    name: Strict C99 Zero-Float BigInt/Bareiss Verifier
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict C99 flags (zero warnings, zero floats)
+        run: gcc -std=c99 -O2 -Wall -Wextra -Werror c99/verify_pep_sos.c -o /tmp/verify_pep_sos
+      - name: Verify all 46 certificates
+        run: /tmp/verify_pep_sos data
+
+  julia:
+    name: Julia Zero-Float Rational{BigInt} Verifier
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.11"
+      - name: Verify all 46 certificates
+        run: julia --startup-file=no julia/verify_pep_sos.jl data
+
+  lean:
+    name: Pure-Kernel Lean 4.37.0 + Mathlib v4.37.0
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.37.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib cache and build NonconvexHBPEP
+        working-directory: lean
+        run: |
+          lake exe cache get
+          lake build NonconvexHBPEP
+      - name: Strict axiom whitelist and forbidden-token audit
+        working-directory: lean
+        run: |
+          lake env lean CheckAxioms.lean | tee /tmp/axioms.out
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          out = pathlib.Path("/tmp/axioms.out").read_text()
+          lines = [l.strip() for l in out.splitlines() if "depends on axioms:" in l]
+          assert len(lines) == 34, f"Expected 34 theorems in CheckAxioms, got {len(lines)}"
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for l in lines:
+              m = re.search(r"\[(.*)\]", l)
+              assert m, f"Malformed axiom line: {l}"
+              axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              extra = axioms - allowed
+              assert not extra, f"Forbidden axioms in {l}: {extra}"
+
+          # Nested-comment-aware scan for forbidden Lean tokens
+          def strip_comments(src: str) -> str:
+              out_chars = []
+              i, n, depth = 0, len(src), 0
+              while i < n:
+                  if depth == 0 and src[i:i+2] == "--":
+                      while i < n and src[i] != "\n":
+                          i += 1
+                  elif src[i:i+2] == "/-":
+                      depth += 1
+                      i += 2
+                  elif depth > 0 and src[i:i+2] == "-/":
+                      depth -= 1
+                      i += 2
+                  elif depth == 0:
+                      out_chars.append(src[i])
+                      i += 1
+                  else:
+                      i += 1
+              return "".join(out_chars)
+
+          forbidden = re.compile(r"\b(sorry|admit|axiom|native_decide|unsafe|implemented_by)\b")
+          for p in sorted(pathlib.Path(".").rglob("*.lean")):
+              if ".lake" in p.parts:
+                  continue
+              code = strip_comments(p.read_text())
+              m = forbidden.search(code)
+              assert m is None, f"Forbidden token '{m.group(0)}' in {p}"
+          print(f"[LEAN AUDIT] PASS: {len(lines)}/34 theorems strictly in {sorted(allowed)}, zero forbidden tokens.")
+          PY
+
+  paper:
+    name: AMS LaTeX Paper Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live with lmodern
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-science \
+            lmodern
+      - name: Compile AMS LaTeX paper (two passes)
+        working-directory: paper
+        run: |
+          pdflatex -interaction=nonstopmode -halt-on-error Nonconvex_HB_PEP_Lean4.tex
+          pdflatex -interaction=nonstopmode -halt-on-error Nonconvex_HB_PEP_Lean4.tex

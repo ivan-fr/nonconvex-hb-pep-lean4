@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use these exact rational PEP SOS certificates or Lean 4 formal proofs, please cite this work as below."
+title: "Nonconvex and Hypoconvex Heavy-Ball Strictly Beats Optimal Gradient Descent for All N >= 2: Exact Rational SOS Certificates and Pure-Kernel Lean 4 Formalization"
+type: software
+version: 1.0.0
+date-released: 2026-12-17
+authors:
+  - family-names: "Bešević"
+    given-names: "Ivan"
+    affiliation: "Independent Researcher"
+    email: "b.ivan.fr@gmail.com"
+    orcid: "https://orcid.org/0009-0004-4124-1465"
+license: MIT
+keywords:
+  - Polyak Heavy-Ball
+  - Performance Estimation Problem
+  - nonconvex optimization
+  - hypoconvex optimization
+  - sum-of-squares certificates
+  - Lean 4
+  - formal verification
