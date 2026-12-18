@@ -312,12 +312,46 @@ function verify_all_n(cert::Dict{String, Any})
 
     @assert w0_eff == v[1] - c_g0 && w0_eff >= z
     @assert w1_eff == v[1] + v[2] - c_g1 && w1_eff >= z
+    # N=2 has only one telescoping step: v[1] (0-indexed v_0) from step k=2 cannot contribute to ||g_1||^2.
+    if !(v[2] >= c_g1 && c1 > z && c0_no_lb + Q(2) * c1 > z)
+        error("Invalid N=2 weight or denominator (v[2] < c_g1 or c1 <= 0 or c0_no_lb + 2*c1 <= 0)")
+    end
     @assert c0_no_lb == -(c1 + Q(2) * (c_g0 + c_g1))
     @assert c0_with_lb == c0_no_lb + one
-    if mu == Q(-1)
+
+    # Exact rational GD dominance across ALL 4 regimes mu in {-1, -1/2, -1/4, -1/10}:
+    # 1. First branch h in (0, 1] of Rotaru-Glineur-Patrinos Thm 2.4:
+    #    2*h + mu*h^2/(1 - mu) <= 2 + mu/(1 - mu) < c1.
+    @assert Q(-1) <= mu && mu < z
+    @assert c1 > Q(2) + mu // (one - mu) "Failed first-branch GD slope dominance"
+
+    # 2. Second branch h in [1, 2) (and all h >= 0 with 2 - (1 + mu)*h > 0):
+    #    c1*(2 - (1 + mu)*h) - h*(4 - 2*(1 + mu)*h + mu*h^2)
+    #      = (-mu*h + r)*(h - h0)^2 + s*h + t > 0 with r > 0, s >= 0, t > 0.
+    h0 = if mu == Q(-1)
         @assert c1 * c1 > Q(64, 27)
+        Q(2887, 2500)
+    elseif mu == Q(-1, 2)
+        Q(63, 50)
+    elseif mu == Q(-1, 4)
+        Q(691, 500)
+    elseif mu == Q(-1, 10)
+        Q(194, 125)
+    else
+        error("Unconfigured mu regime for exact GD slope check: $mu")
     end
-    return "ALL-N SPD(3,4,2) c1=$c1"
+    opm = one + mu
+    r_sos = Q(2) * opm - Q(2) * mu * h0
+    s_sos = -(Q(4) + c1 * opm) + mu * h0 * h0 + Q(2) * r_sos * h0
+    t_sos = Q(2) * c1 - r_sos * h0 * h0
+    for hi in 0:3
+        hv = Q(hi)
+        lhs = -mu * hv^3 + Q(2) * opm * hv^2 - (Q(4) + c1 * opm) * hv + Q(2) * c1
+        rhs = (-mu * hv + r_sos) * (hv - h0)^2 + s_sos * hv + t_sos
+        @assert lhs == rhs "Cubic SOS identity mismatch"
+    end
+    @assert r_sos > z && s_sos >= z && t_sos > z "Cubic SOS positivity failed"
+    return "ALL-N SPD(3,4,2) c1=$c1 > c_GD(mu=$mu)"
 end
 
 function build_coords(cert::Dict{String, Any})
@@ -500,6 +534,7 @@ function main()
         end
         println("  [PASS] ", rpad(f, 36), " ", msg)
     end
+    @assert n_all == 5 && n_fin == 41 "Expected 5 All-N + 41 Finite-N = 46 certificates, got $n_all + $n_fin"
     println("[JULIA ZERO-FLOAT Rational{BigInt}] PASS: $n_all All-N Lyapunov + $n_fin Finite-N PEP = $(n_all + n_fin)/46 verified.")
     flush(stdout)
 end

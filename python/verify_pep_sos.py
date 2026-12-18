@@ -51,6 +51,13 @@ def F(x: Any) -> Fraction:
     raise TypeError(f"Refusing non-exact input type {type(x)} ({x!r}) in zero-float verifier")
 
 
+def qdiv(a: Fraction, b: Fraction) -> Fraction:
+    """Exact rational division without Python true-division operator."""
+    if b == 0:
+        raise ZeroDivisionError("Exact rational division by zero")
+    return Fraction(a.numerator * b.denominator, a.denominator * b.numerator)
+
+
 def exact_outer_sym(u: List[Fraction], v: List[Fraction], scale: Fraction) -> List[List[Fraction]]:
     d = len(u)
     half = Fraction(1, 2) * scale
@@ -94,7 +101,7 @@ def exact_interp_matrix(
     d = len(xi)
     dx = [xi[a] - xj[a] for a in range(d)]
     dg = [gi[a] - gj[a] for a in range(d)]
-    c = Fraction(1, 2) / (L - mu)
+    c = qdiv(Fraction(1, 2), L - mu)
     A = exact_outer_sym(gj, dx, Fraction(-1))
     mat_add_inplace(A, exact_outer(dg, -c))
     if mu != 0:
@@ -142,7 +149,7 @@ def exact_pivoted_ldlt(
         d_k = M[k][k]
         D[k] = d_k
         for i in range(k + 1, d):
-            L_mat[i][k] = M[i][k] / d_k
+            L_mat[i][k] = qdiv(M[i][k], d_k)
         for i in range(k + 1, d):
             lik = L_mat[i][k]
             if lik == 0:
@@ -202,6 +209,12 @@ def verify_gd_cubic_dominance(mu: Fraction, c1: Fraction) -> Tuple[bool, str]:
     """
     if not (Fraction(-1) <= mu < Fraction(0)):
         return False, f"Unexpected mu={mu}"
+
+    # Branch 1 (0 < h <= 1) of Rotaru-Glineur-Patrinos Thm 2.4:
+    # c_GD(h; mu) = 2*h + mu*h^2/(1 - mu) <= 2 + mu/(1 - mu).
+    branch1_max = Fraction(2) + qdiv(mu, Fraction(1) - mu)
+    if c1 <= branch1_max:
+        return False, f"Failed first-branch GD dominance: c1={c1} <= {branch1_max}"
 
     # Candidate exact rational h0 near the positive minimizer of P(h)
     h0_candidates = {
@@ -320,6 +333,9 @@ def verify_all_n_certificate(cert: Dict[str, Any]) -> Tuple[bool, str]:
         return False, f"Invalid w0_eff"
     if w1_eff != v[0] + v[1] - c_g1 or w1_eff < z:
         return False, f"Invalid w1_eff"
+    # N=2 has only one telescoping step: v[0] from step k=2 cannot contribute to ||g_1||^2.
+    if v[1] < c_g1 or c1 <= z or c0_no_lb + Fraction(2) * c1 <= z:
+        return False, "Invalid N=2 weight or denominator (v[1] < c_g1 or c1 <= 0 or c0_no_lb + 2*c1 <= 0)"
     if c0_no_lb != -(c1 + Fraction(2) * (c_g0 + c_g1)):
         return False, f"c0_no_lb mismatch"
     if c0_with_lb != c0_no_lb + one:
@@ -436,7 +452,7 @@ def verify_finite_n_certificate(cert: Dict[str, Any]) -> Tuple[bool, str]:
         tau_weights = [F(v) for v in cert["tau_weights"]]
         if len(tau_weights) != N + 1 or any(w < z for w in tau_weights) or sum(tau_weights) != one:
             return False, "Invalid tau_weights"
-        if "tau_exact" in cert and F(cert["tau_exact"]) != Fraction(2) / rho:
+        if "tau_exact" in cert and F(cert["tau_exact"]) != qdiv(Fraction(2), rho):
             return False, "tau_exact != 2 / rho"
 
     # 1. Exact f_k coefficient vanishing
@@ -478,7 +494,7 @@ def verify_finite_n_certificate(cert: Dict[str, Any]) -> Tuple[bool, str]:
             mat_add_inplace(S, exact_interp_matrix(X[i], X[j], G[i], G[j], mu, L), -v)
 
     if (not has_star) and use_descent_lb:
-        inv2L = Fraction(1, 2) / L
+        inv2L = qdiv(Fraction(1, 2), L)
         for k in range(N + 1):
             if nu_lb[k] != z:
                 mat_add_inplace(S, exact_outer(G[k], nu_lb[k] * inv2L))
@@ -495,72 +511,448 @@ def verify_sha256sums(data_dir: str) -> int:
     sums_path = os.path.join(data_dir, "SHA256SUMS.txt")
     if not os.path.isfile(sums_path):
         raise FileNotFoundError(f"Missing {sums_path}")
-    count = 0
+    manifest: Dict[str, str] = {}
     with open(sums_path, "r", encoding="utf-8") as fp:
         for line in fp:
             line = line.strip()
             if not line:
                 continue
             expected, fname = line.split(None, 1)
-            fpath = os.path.join(data_dir, fname)
-            with open(fpath, "rb") as bf:
-                actual = hashlib.sha256(bf.read()).hexdigest()
-            if actual != expected:
-                raise ValueError(f"SHA256 mismatch for {fname}: expected {expected}, got {actual}")
-            count += 1
-    return count
+            fname = fname.strip()
+            if fname in manifest:
+                raise ValueError(f"Duplicate SHA256SUMS entry for {fname}")
+            manifest[fname] = expected
+
+    disk_jsons = {f for f in os.listdir(data_dir) if f.endswith(".json")}
+    manifest_names = set(manifest.keys())
+    extra_on_disk = sorted(disk_jsons - manifest_names)
+    missing_on_disk = sorted(manifest_names - disk_jsons)
+    if extra_on_disk or missing_on_disk:
+        raise ValueError(
+            f"SHA256SUMS manifest bijection failed: extra_on_disk={extra_on_disk}, "
+            f"missing_on_disk={missing_on_disk}"
+        )
+
+    for fname in sorted(manifest_names):
+        fpath = os.path.join(data_dir, fname)
+        with open(fpath, "rb") as bf:
+            actual = hashlib.sha256(bf.read()).hexdigest()
+        if actual != manifest[fname]:
+            raise ValueError(
+                f"SHA256 mismatch for {fname}: expected {manifest[fname]}, got {actual}"
+            )
+    return len(manifest)
+
+
+def strip_lean_comments(src: str) -> str:
+    """Strip Lean 4 `-- ...` line comments and nested `/- ... -/` block comments."""
+    out: List[str] = []
+    i, n, depth = 0, len(src), 0
+    while i < n:
+        if depth == 0 and src[i:i + 2] == "--":
+            while i < n and src[i] != "\n":
+                i += 1
+        elif src[i:i + 2] == "/-":
+            depth += 1
+            i += 2
+        elif depth > 0 and src[i:i + 2] == "-/":
+            depth -= 1
+            i += 2
+        elif depth == 0:
+            out.append(src[i])
+            i += 1
+        else:
+            i += 1
+    if depth != 0:
+        raise AssertionError("Unterminated Lean block comment")
+    return "".join(out)
+
+
+def parse_lean_rat(expr: str) -> Fraction:
+    """Parse an exact Lean rational literal like `(-1 : ℚ)`, `(23 / 20)`, `0`, `1` into Fraction."""
+    s = expr.strip()
+    while s.startswith("(") and s.endswith(")"):
+        # Only peel outer parens if they match each other
+        bal = 0
+        matched = True
+        for idx, ch in enumerate(s):
+            if ch == "(":
+                bal += 1
+            elif ch == ")":
+                bal -= 1
+                if bal == 0 and idx != len(s) - 1:
+                    matched = False
+                    break
+        if matched:
+            s = s[1:-1].strip()
+        else:
+            break
+    # Strip trailing type ascriptions such as `: ℚ` or `: ℝ`
+    s = re.sub(r"\s*:\s*[ℚℝ]\s*$", "", s).strip()
+    while s.startswith("(") and s.endswith(")"):
+        bal = 0
+        matched = True
+        for idx, ch in enumerate(s):
+            if ch == "(":
+                bal += 1
+            elif ch == ")":
+                bal -= 1
+                if bal == 0 and idx != len(s) - 1:
+                    matched = False
+                    break
+        if matched:
+            s = s[1:-1].strip()
+        else:
+            break
+    s = re.sub(r"\s*:\s*[ℚℝ]\s*$", "", s).strip()
+    m = re.fullmatch(r"(-?\d+)\s*/\s*(\d+)", s)
+    if m:
+        return Fraction(int(m.group(1)), int(m.group(2)))
+    m_int = re.fullmatch(r"(-?\d+)", s)
+    if m_int:
+        return Fraction(int(m_int.group(1)), 1)
+    raise AssertionError(f"Cannot parse Lean rational literal: {expr!r}")
+
+
+def extract_lean_decl(code: str, kind: str, name: str) -> str:
+    """Extract a top-level Lean `def` or `theorem` declaration block by exact identifier."""
+    pat = re.compile(rf"^(?:private\s+)?{kind}\s+{re.escape(name)}\b", flags=re.M)
+    m = pat.search(code)
+    if not m:
+        raise AssertionError(f"Lean sync failed: missing `{kind} {name}`")
+    start = m.start()
+    nxt = re.search(
+        r"\n(?:(?:private\s+)?(?:def|theorem|lemma|structure|inductive)\s+|end\s+\w)",
+        code[m.end():],
+    )
+    end = m.end() + nxt.start() if nxt else len(code)
+    return code[start:end]
+
+
+def parse_match_1d(expr: str, length: int) -> List[Fraction]:
+    """Parse `fun i => match i.val with | 0 => q0 | 1 => q1 | _ => q_last` into a list of Fractions."""
+    m = re.search(r"match\s+\w+\.val\s+with\s+(.*)", expr, flags=re.S)
+    if not m:
+        raise AssertionError(f"Expected 1D match expression, got: {expr!r}")
+    arms = [a.strip() for a in m.group(1).split("|") if a.strip()]
+    vals: Dict[int, Fraction] = {}
+    default_val: Fraction | None = None
+    for arm in arms:
+        lhs, rhs = arm.split("=>", 1)
+        lhs = lhs.strip()
+        q = parse_lean_rat(rhs)
+        if lhs == "_":
+            default_val = q
+        else:
+            vals[int(lhs)] = q
+    result: List[Fraction] = []
+    for k in range(length):
+        if k in vals:
+            result.append(vals[k])
+        elif default_val is not None:
+            result.append(default_val)
+        else:
+            raise AssertionError(f"Missing match arm for index {k} in {expr!r}")
+    return result
+
+
+def parse_match_2d(expr: str, rows: int, cols: int) -> List[List[Fraction]]:
+    """Parse `fun a b => match a.val, b.val with | i, j => q | _, _ => 0` into a matrix of Fractions."""
+    m = re.search(r"match\s+\w+\.val\s*,\s*\w+\.val\s+with\s+(.*)", expr, flags=re.S)
+    if not m:
+        raise AssertionError(f"Expected 2D match expression, got: {expr!r}")
+    arms = [a.strip() for a in m.group(1).split("|") if a.strip()]
+    entries: Dict[Tuple[int, int], Fraction] = {}
+    default_val: Fraction | None = None
+    for arm in arms:
+        lhs, rhs = arm.split("=>", 1)
+        lhs = lhs.strip()
+        q = parse_lean_rat(rhs)
+        if re.fullmatch(r"_\s*,\s*_", lhs):
+            default_val = q
+        else:
+            ri, ci = [int(x.strip()) for x in lhs.split(",")]
+            entries[(ri, ci)] = q
+    mat: List[List[Fraction]] = []
+    for r in range(rows):
+        row_list: List[Fraction] = []
+        for c in range(cols):
+            if (r, c) in entries:
+                row_list.append(entries[(r, c)])
+            elif default_val is not None:
+                row_list.append(default_val)
+            else:
+                raise AssertionError(f"Missing 2D match arm for ({r},{c})")
+        mat.append(row_list)
+    return mat
+
+
+def parse_lean_lam_list(decl: str) -> List[Tuple[int, int, Fraction]]:
+    """Parse a Lean `List (Fin d × Fin d × ℚ)` declaration."""
+    m = re.search(r"\[(.*)\]", decl, flags=re.S)
+    if not m:
+        raise AssertionError(f"Missing list literal in lam decl: {decl[:120]!r}")
+    body = m.group(1)
+    pat = re.compile(
+        r"\(\s*⟨\s*(\d+)\s*,\s*by\s+omega\s*⟩\s*,\s*⟨\s*(\d+)\s*,\s*by\s+omega\s*⟩\s*,\s*([^)]+\)?)\s*\)"
+    )
+    items: List[Tuple[int, int, Fraction]] = []
+    for mi in pat.finditer(body):
+        items.append((int(mi.group(1)), int(mi.group(2)), parse_lean_rat(mi.group(3))))
+    if not items:
+        raise AssertionError(f"Parsed 0 entries from lam list: {decl[:120]!r}")
+    return items
+
+
+def assemble_finite_gram_matrix(cert: Dict[str, Any]) -> List[List[Fraction]]:
+    """Independently assemble the exact rational finite-N Gram matrix S for Lean matrix sync."""
+    z = Fraction(0)
+    one = Fraction(1)
+    N = int(cert["N"])
+    L = F(cert.get("L", "1"))
+    mu = F(cert["mu"])
+    metric = cert["metric"]
+    rho = F(cert["rho"])
+    X, G, has_star = build_exact_coords(cert)
+    d = len(X[0])
+    lam_entries = [(int(i), int(j), F(v)) for (i, j, v) in cert["lam"]]
+    nu_lb = [F(v) for v in cert.get("nu_lb", ["0"] * (N + 1))]
+    use_descent_lb = bool(cert.get("use_descent_lower_bound", True))
+    S = [[z] * d for _ in range(d)]
+    if metric in ("f_from_x", "g_from_x", "x_from_x"):
+        mat_add_inplace(S, exact_outer(X[0], rho))
+    elif metric == "g_from_g":
+        mat_add_inplace(S, exact_outer(G[0], rho))
+    if metric in ("g_from_x", "g_from_f", "g_from_g"):
+        mat_add_inplace(S, exact_outer(G[N], -one))
+    elif metric == "x_from_x":
+        mat_add_inplace(S, exact_outer(X[N], -one))
+    elif metric in ("ming_from_f", "nc_ming_from_f"):
+        tau_weights = [F(v) for v in cert["tau_weights"]]
+        for k in range(N + 1):
+            if tau_weights[k] != z:
+                mat_add_inplace(S, exact_outer(G[k], -tau_weights[k]))
+    for i, j, v in lam_entries:
+        if v != z:
+            mat_add_inplace(S, exact_interp_matrix(X[i], X[j], G[i], G[j], mu, L), -v)
+    if (not has_star) and use_descent_lb:
+        inv2L = qdiv(Fraction(1, 2), L)
+        for k in range(N + 1):
+            if nu_lb[k] != z:
+                mat_add_inplace(S, exact_outer(G[k], nu_lb[k] * inv2L))
+    return S
 
 
 def check_lean_sync(repo_root: str) -> int:
-    """Verify exact rational synchronization between data/*.json and Lean 4 certificate files."""
+    """Strict structural comment-stripped synchronization between data/*.json and Lean 4 declarations."""
     data_dir = os.path.join(repo_root, "data")
     lean_dir = os.path.join(repo_root, "lean", "NonconvexHBPEP")
     if not os.path.isdir(lean_dir):
         raise FileNotFoundError(f"Lean directory not found: {lean_dir}")
 
-    lean_corpus = ""
-    for root, _, files in os.walk(lean_dir):
-        for fn in sorted(files):
-            if fn.endswith(".lean"):
-                with open(os.path.join(root, fn), "r", encoding="utf-8") as fp:
-                    lean_corpus += fp.read() + "\n"
-
-    # Extract all exact rational tokens appearing in Lean files (all 20 formalized certificates)
-    checks = [
-        ("all_n_nonconvex_mu_m1_clean.json", ["c_slope_exact", "alpha", "beta", "cf"]),
-        ("all_n_nonconvex_mu_m1_opt.json", ["c_slope_exact", "alpha", "beta", "cf"]),
-        ("all_n_hypoconvex_mu_m1_2.json", ["c_slope_exact", "alpha", "beta", "cf"]),
-        ("all_n_hypoconvex_mu_m1_4.json", ["c_slope_exact", "alpha", "beta", "cf"]),
-        ("all_n_hypoconvex_mu_m1_10.json", ["c_slope_exact", "alpha", "beta", "cf"]),
-        ("nc_hb_N2_with_lb.json", ["rho"]),
-        ("nc_hb_N2_no_lb.json", ["rho"]),
-        ("nc_hb_N3_with_lb.json", ["rho"]),
-        ("nc_hb_N3_no_lb.json", ["rho"]),
-        ("nc_hb_N4_with_lb.json", ["rho"]),
-        ("nc_hb_N4_no_lb.json", ["rho"]),
-        ("nc_hb_N5_with_lb.json", ["rho"]),
-        ("nc_hb_N5_no_lb.json", ["rho"]),
-        ("nc_hb_N6_with_lb.json", ["rho"]),
-        ("nc_hb_N6_no_lb.json", ["rho"]),
-        ("conv_tvhb_f_N2.json", ["rho"]),
-        ("conv_tvhb_f_N3.json", ["rho"]),
-        ("conv_tvhb_f_N4.json", ["rho"]),
-        ("conv_tvhb_f_N8.json", ["rho"]),
-        ("sc10_tvhb_f_N5.json", ["rho"]),
-    ]
+    alln_code = strip_lean_comments(open(os.path.join(lean_dir, "AllNNonconvexHB.lean"), "r", encoding="utf-8").read())
+    fin_nc_code = strip_lean_comments(open(os.path.join(lean_dir, "FiniteNonconvexHB.lean"), "r", encoding="utf-8").read())
+    fin_tv_code = strip_lean_comments(open(os.path.join(lean_dir, "FiniteTVHB.lean"), "r", encoding="utf-8").read())
 
     verified = 0
-    for fname, fields in checks:
+
+    # 1. All 5 All-N certificates: exact field-by-field + matrix P + theorem statement sync
+    all_n_map = [
+        ("all_n_nonconvex_mu_m1_clean.json", "mu_m1_clean"),
+        ("all_n_nonconvex_mu_m1_opt.json", "mu_m1_opt"),
+        ("all_n_hypoconvex_mu_m1_2.json", "mu_m1_2"),
+        ("all_n_hypoconvex_mu_m1_4.json", "mu_m1_4"),
+        ("all_n_hypoconvex_mu_m1_10.json", "mu_m1_10"),
+    ]
+    for fname, tag in all_n_map:
         cert = json.load(open(os.path.join(data_dir, fname), "r", encoding="utf-8"))
-        for field in fields:
-            q = F(cert[field])
-            if q.denominator == 1:
-                pat = rf"\b{q.numerator}\b"
-            else:
-                pat = rf"\({q.numerator}\s*/\s*{q.denominator}\b|\b{q.numerator}\s*/\s*{q.denominator}\b"
-            if not re.search(pat, lean_corpus):
-                raise AssertionError(f"Lean sync failed: {fname} field {field}={q} not found in {lean_dir}")
+        decl = extract_lean_decl(alln_code, "def", f"cert_{tag}")
+        fields: Dict[str, str] = {}
+        cur_key: str | None = None
+        for ln in decl.splitlines()[1:]:
+            m_fld = re.match(r"^\s{2}([A-Za-z0-9_αβμ₁]+)\s*:=\s*(.*)$", ln)
+            if m_fld:
+                cur_key = m_fld.group(1)
+                fields[cur_key] = m_fld.group(2)
+            elif cur_key is not None:
+                fields[cur_key] += "\n" + ln
+
+        scalar_checks = [
+            ("μ", F(cert["mu"])),
+            ("α", F(cert["alpha"])),
+            ("β", F(cert["beta"])),
+            ("c₁", F(cert["c_slope_exact"])),
+            ("cf", F(cert["cf"])),
+            ("c_g0", F(cert["boundary"]["c_g0"])),
+            ("c_g1", F(cert["boundary"]["c_g1"])),
+        ]
+        for lkey, expected in scalar_checks:
+            if lkey not in fields:
+                raise AssertionError(f"Lean sync failed: cert_{tag} missing field {lkey}")
+            got = parse_lean_rat(fields[lkey])
+            if got != expected:
+                raise AssertionError(f"Lean sync failed: cert_{tag}.{lkey}={got} != JSON {expected}")
             verified += 1
+
+        lam_lean = parse_match_1d(fields["lam"], 6)
+        lam_json = [F(x) for x in cert["lam"]]
+        if lam_lean != lam_json:
+            raise AssertionError(f"Lean sync failed: cert_{tag}.lam mismatch")
+        verified += 6
+
+        v_lean = parse_match_1d(fields["v"], 3)
+        v_json = [F(x) for x in cert["v"]]
+        if v_lean != v_json:
+            raise AssertionError(f"Lean sync failed: cert_{tag}.v mismatch")
+        verified += 3
+
+        p_lean = parse_match_2d(fields["P"], 3, 3)
+        pv = [F(x) for x in cert["p_vec"]]
+        p_json = [[Fraction(0)] * 3 for _ in range(3)]
+        pidx = 0
+        for i in range(3):
+            for j in range(i, 3):
+                p_json[i][j] = pv[pidx]
+                p_json[j][i] = pv[pidx]
+                pidx += 1
+        if p_lean != p_json:
+            raise AssertionError(f"Lean sync failed: cert_{tag}.P matrix mismatch")
+        verified += 9
+
+        # Also check exact theorem signatures for with_lb and no_lb
+        pexpr = r"(\((?:[^()]|\([^()]*\))+\))"
+        for variant, c0_key in (("with_lb", "c0_with_lb"), ("no_lb", "c0_no_lb")):
+            tdecl = extract_lean_decl(alln_code, "theorem", f"all_n_hb_{tag}_{variant}")
+            sig = tdecl.split(":= by", 1)[0]
+            m_hb = re.search(
+                rf"IsConstHeavyBall\s+L\s+{pexpr}\s+{pexpr}\s+{pexpr}\s+g\s+x",
+                sig,
+                flags=re.S,
+            )
+            if not m_hb:
+                raise AssertionError(f"Lean sync failed: cannot parse IsConstHeavyBall in all_n_hb_{tag}_{variant}")
+            a0_t, a_t, b_t = parse_lean_rat(m_hb.group(1)), parse_lean_rat(m_hb.group(2)), parse_lean_rat(m_hb.group(3))
+            if a0_t != F(cert["boundary"]["alpha0"]) or a_t != F(cert["alpha"]) or b_t != F(cert["beta"]):
+                raise AssertionError(f"Lean sync failed: Heavy-Ball params mismatch in theorem all_n_hb_{tag}_{variant}")
+            m_den = re.search(
+                rf"2\s*\*\s*L\s*/\s*\(\s*{pexpr}\s*\+\s*{pexpr}\s*\*\s*\(N\s*:\s*ℝ\)\s*\)",
+                sig,
+                flags=re.S,
+            )
+            if not m_den:
+                raise AssertionError(f"Lean sync failed: cannot parse denominator in all_n_hb_{tag}_{variant}")
+            c0_t, c1_t = parse_lean_rat(m_den.group(1)), parse_lean_rat(m_den.group(2))
+            if c0_t != F(cert["boundary"][c0_key]) or c1_t != F(cert["c_slope_exact"]):
+                raise AssertionError(
+                    f"Lean sync failed: all_n_hb_{tag}_{variant} denom ({c0_t}, {c1_t}) != "
+                    f"JSON ({F(cert['boundary'][c0_key])}, {F(cert['c_slope_exact'])})"
+                )
+            verified += 5
+
+    # 2. All 10 Finite-N Nonconvex HB certificates: X, lam, nu, tau, and theorem signature
+    for N in range(2, 7):
+        for mode in ("with_lb", "no_lb"):
+            prefix = f"nc_hb_N{N}_{mode}"
+            cert = json.load(open(os.path.join(data_dir, f"{prefix}.json"), "r", encoding="utf-8"))
+            X_json, _, _ = build_exact_coords(cert)
+            d = N + 1
+
+            x_decl = extract_lean_decl(fin_nc_code, "def", f"{prefix}_X")
+            x_lean = parse_match_2d(x_decl, d, d)
+            if x_lean != X_json:
+                raise AssertionError(f"Lean sync failed: {prefix}_X matrix mismatch")
+            verified += d * d
+
+            lam_decl = extract_lean_decl(fin_nc_code, "def", f"{prefix}_lam")
+            lam_lean = parse_lean_lam_list(lam_decl)
+            lam_json = [(int(i), int(j), F(v)) for (i, j, v) in cert["lam"]]
+            if lam_lean != lam_json:
+                raise AssertionError(f"Lean sync failed: {prefix}_lam mismatch")
+            verified += len(lam_json)
+
+            nu_decl = extract_lean_decl(fin_nc_code, "def", f"{prefix}_nu")
+            nu_lean = parse_match_1d(nu_decl, d)
+            nu_json = [F(v) for v in cert["nu_lb"]]
+            if nu_lean != nu_json:
+                raise AssertionError(f"Lean sync failed: {prefix}_nu mismatch")
+            verified += d
+
+            tau_decl = extract_lean_decl(fin_nc_code, "def", f"{prefix}_tau")
+            tau_lean = parse_match_1d(tau_decl, d)
+            tau_json = [F(v) for v in cert["tau_weights"]]
+            if tau_lean != tau_json:
+                raise AssertionError(f"Lean sync failed: {prefix}_tau mismatch")
+            verified += d
+
+            bdecl = extract_lean_decl(fin_nc_code, "theorem", f"{prefix}_bound")
+            sig = bdecl.split(":= by", 1)[0]
+            m_rho = re.search(rf"‖g \(x k\)‖ \^ 2 ≤ {pexpr} \* L \*", sig)
+            if not m_rho or parse_lean_rat(m_rho.group(1)) != F(cert["rho"]):
+                raise AssertionError(f"Lean sync failed: {prefix}_bound rho mismatch")
+            m_hb = re.search(
+                r"IsTVHeavyBall\s+L\s+\(fun\s+i\s*:\s*Fin\s+\d+\s*=>\s*(match\s+i\.val\s+with.*?)\)\s+"
+                r"\(fun\s+i\s*:\s*Fin\s+\d+\s*=>\s*(match\s+i\.val\s+with.*?)\)\s+g\s+x",
+                sig,
+                flags=re.S,
+            )
+            if not m_hb:
+                raise AssertionError(f"Lean sync failed: cannot parse IsTVHeavyBall in {prefix}_bound")
+            alpha_lean = parse_match_1d(m_hb.group(1), N)
+            beta_lean = parse_match_1d(m_hb.group(2), N - 1)
+            if alpha_lean != [F(x) for x in cert["params"]["alpha"]] or beta_lean != [F(x) for x in cert["params"]["beta"]]:
+                raise AssertionError(f"Lean sync failed: {prefix}_bound schedule mismatch")
+            verified += 1 + N + (N - 1)
+
+    # 3. All 5 Finite-N Convex / Strongly-Convex TV-HB certificates: X, lam, S (N=8), and theorem signature
+    for prefix in ("conv_tvhb_f_N2", "conv_tvhb_f_N3", "conv_tvhb_f_N4", "conv_tvhb_f_N8", "sc10_tvhb_f_N5"):
+        cert = json.load(open(os.path.join(data_dir, f"{prefix}.json"), "r", encoding="utf-8"))
+        N = int(cert["N"])
+        d = N + 2
+        X_json, _, _ = build_exact_coords(cert)
+
+        x_decl = extract_lean_decl(fin_tv_code, "def", f"{prefix}_X")
+        x_lean = parse_match_2d(x_decl, d, d)
+        if x_lean != X_json:
+            raise AssertionError(f"Lean sync failed: {prefix}_X matrix mismatch")
+        verified += d * d
+
+        lam_decl = extract_lean_decl(fin_tv_code, "def", f"{prefix}_lam")
+        lam_lean = parse_lean_lam_list(lam_decl)
+        lam_json = [(int(i), int(j), F(v)) for (i, j, v) in cert["lam"]]
+        if lam_lean != lam_json:
+            raise AssertionError(f"Lean sync failed: {prefix}_lam mismatch")
+        verified += len(lam_json)
+
+        if prefix == "conv_tvhb_f_N8":
+            s_decl = extract_lean_decl(fin_tv_code, "def", "conv_tvhb_f_N8_S")
+            s_lean = parse_match_2d(s_decl, d, d)
+            s_json = assemble_finite_gram_matrix(cert)
+            if s_lean != s_json:
+                raise AssertionError("Lean sync failed: conv_tvhb_f_N8_S 10x10 Gram matrix mismatch")
+            verified += d * d
+
+        bdecl = extract_lean_decl(fin_tv_code, "theorem", f"{prefix}_bound")
+        sig = bdecl.split(":= by", 1)[0]
+        m_mu = re.search(rf"SmoothHypoconvexInterp\s+\({pexpr}\s*\*\s*L\)\s+L", sig)
+        if not m_mu or parse_lean_rat(m_mu.group(1)) != F(cert["mu"]):
+            raise AssertionError(f"Lean sync failed: {prefix}_bound mu mismatch")
+        m_rho = re.search(rf"-\s*f\s+x_star\s*≤\s*{pexpr}\s*\*\s*L\s*\*", sig)
+        if not m_rho or parse_lean_rat(m_rho.group(1)) != F(cert["rho"]):
+            raise AssertionError(f"Lean sync failed: {prefix}_bound rho mismatch")
+        m_hb = re.search(
+            r"IsTVHeavyBall\s+L\s+\(fun\s+i\s*:\s*Fin\s+\d+\s*=>\s*(match\s+i\.val\s+with.*?)\)\s+"
+            r"\(fun\s+i\s*:\s*Fin\s+\d+\s*=>\s*(match\s+i\.val\s+with.*?)\)\s+g\s+x",
+            sig,
+            flags=re.S,
+        )
+        if not m_hb:
+            raise AssertionError(f"Lean sync failed: cannot parse IsTVHeavyBall in {prefix}_bound")
+        alpha_lean = parse_match_1d(m_hb.group(1), N)
+        beta_lean = parse_match_1d(m_hb.group(2), N - 1)
+        if alpha_lean != [F(x) for x in cert["params"]["alpha"]] or beta_lean != [F(x) for x in cert["params"]["beta"]]:
+            raise AssertionError(f"Lean sync failed: {prefix}_bound schedule mismatch")
+        verified += 2 + N + (N - 1)
+
     return verified
 
 
@@ -746,12 +1138,17 @@ def main() -> int:
         default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data"),
         help="Path to directory containing JSON certificates and SHA256SUMS.txt",
     )
-    parser.add_argument("--check-lean", action="store_true", help="Also verify bit-for-bit sync with Lean 4 sources")
+    parser.add_argument(
+        "--repo-root",
+        default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        help="Path to repository root for --check-lean and --check-paper",
+    )
+    parser.add_argument("--check-lean", action="store_true", help="Also verify strict structural sync with Lean 4 sources")
     parser.add_argument("--check-paper", action="store_true", help="Also verify exact sync with paper/Nonconvex_HB_PEP_Lean4.tex")
     args = parser.parse_args()
 
     n_hashes = verify_sha256sums(args.data_dir)
-    print(f"[SHA256] Verified {n_hashes}/{n_hashes} certificate checksums in {args.data_dir}")
+    print(f"[SHA256] Verified exact bijection of {n_hashes}/{n_hashes} certificate checksums in {args.data_dir}")
 
     json_files = sorted(f for f in os.listdir(args.data_dir) if f.endswith(".json"))
     n_all_n = 0
@@ -774,12 +1171,19 @@ def main() -> int:
         if not ok:
             return 1
 
+    if not (n_all_n == 5 and n_finite == 41):
+        print(
+            f"[PYTHON ZERO-FLOAT] FAIL: expected exactly 5 All-N + 41 Finite-N = 46 certificates, "
+            f"got {n_all_n} + {n_finite} = {n_all_n + n_finite}."
+        )
+        return 1
+
     print(f"[PYTHON ZERO-FLOAT] PASS: {n_all_n} All-N Lyapunov + {n_finite} Finite-N PEP = {n_all_n + n_finite}/46 verified.")
 
-    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    repo_root = args.repo_root
     if args.check_lean:
         n_sync = check_lean_sync(repo_root)
-        print(f"[LEAN SYNC] PASS: {n_sync} flagship exact rational constants verified in Lean 4 sources.")
+        print(f"[LEAN SYNC] PASS: {n_sync} exact structural fields/entries/matrices verified across all 20 Lean 4 certificates.")
 
     if args.check_paper:
         n_paper = check_paper_sync(repo_root)

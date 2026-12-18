@@ -862,6 +862,18 @@ static int verify_all_n(const JVal *cert) {
     br_sub(&chk, &chk, &c_g1);
     if (!br_eq(&chk, &w1_eff) || w1_eff.num.sign < 0) return 0;
 
+    /* N=2 has only one telescoping step: v[0] from step k=2 cannot contribute to ||g_1||^2. */
+    if (br_cmp(&v[1], &c_g1) < 0 || c1.num.sign <= 0) {
+        fprintf(stderr, "ERROR: Invalid N=2 weight or denominator (v[1] < c_g1 or c1 <= 0)\n");
+        return 0;
+    }
+    br_mul(&chk, &two, &c1);
+    br_add(&chk, &chk, &c0_no);
+    if (chk.num.sign <= 0) {
+        fprintf(stderr, "ERROR: Invalid N=2 weight or denominator (c0_no_lb + 2*c1 <= 0)\n");
+        return 0;
+    }
+
     BigRat sumg, t2, c0_chk;
     br_add(&sumg, &c_g0, &c_g1);
     br_mul(&t2, &two, &sumg);
@@ -871,11 +883,109 @@ static int verify_all_n(const JVal *cert) {
     br_add(&c0_chk, &c0_no, &one);
     if (!br_eq(&c0_chk, &c0_w)) return 0;
 
+    /* Exact rational GD dominance across ALL 4 regimes mu in {-1, -1/2, -1/4, -1/10}:
+     * 1. First branch h in (0, 1] of Rotaru-Glineur-Patrinos Thm 2.4:
+     *    2*h + mu*h^2/(1 - mu) <= 2 + mu/(1 - mu) < c1.
+     * 2. Second branch h in [1, 2) (and all h >= 0 with 2 - (1 + mu)*h > 0):
+     *    c1*(2 - (1 + mu)*h) - h*(4 - 2*(1 + mu)*h + mu*h^2)
+     *      = (-mu*h + r)*(h - h0)^2 + s*h + t > 0 with r > 0, s >= 0, t > 0. */
+    BigRat mu_m1_2, mu_m1_4, mu_m1_10, h0;
+    br_from_i64(&mu_m1_2, -1, 2);
+    br_from_i64(&mu_m1_4, -1, 4);
+    br_from_i64(&mu_m1_10, -1, 10);
+    if (br_cmp(&mu, &neg1) < 0 || mu.num.sign >= 0) return 0;
+
+    BigRat one_minus_mu, branch1_max, mu_div;
+    br_sub(&one_minus_mu, &one, &mu);
+    br_div(&mu_div, &mu, &one_minus_mu);
+    br_add(&branch1_max, &two, &mu_div);
+    if (br_cmp(&c1, &branch1_max) <= 0) {
+        fprintf(stderr, "ERROR: Failed first-branch GD slope dominance\n");
+        return 0;
+    }
+
     if (br_eq(&mu, &neg1)) {
+        br_from_i64(&h0, 2887, 2500);
         BigRat c1sq, thr;
         br_mul(&c1sq, &c1, &c1);
         br_from_i64(&thr, 64, 27);
         if (br_cmp(&c1sq, &thr) <= 0) return 0;
+    } else if (br_eq(&mu, &mu_m1_2)) {
+        br_from_i64(&h0, 63, 50);
+    } else if (br_eq(&mu, &mu_m1_4)) {
+        br_from_i64(&h0, 691, 500);
+    } else if (br_eq(&mu, &mu_m1_10)) {
+        br_from_i64(&h0, 194, 125);
+    } else {
+        fprintf(stderr, "ERROR: Unconfigured mu regime for exact GD slope check\n");
+        return 0;
+    }
+
+    BigRat opm, four, r_sos, s_sos, t_sos, h0sq, tmp1, tmp2, tmp3;
+    br_add(&opm, &one, &mu);
+    br_from_i64(&four, 4, 1);
+    br_mul(&h0sq, &h0, &h0);
+
+    /* r = 2*(1 + mu) - 2*mu*h0 */
+    br_mul(&tmp1, &two, &opm);
+    br_mul(&tmp2, &two, &mu);
+    br_mul(&tmp2, &tmp2, &h0);
+    br_sub(&r_sos, &tmp1, &tmp2);
+
+    /* s = -(4 + c1*(1 + mu)) + mu*h0^2 + 2*r*h0 */
+    br_mul(&tmp1, &c1, &opm);
+    br_add(&tmp1, &four, &tmp1);
+    br_mul(&tmp1, &neg1, &tmp1);
+    br_mul(&tmp2, &mu, &h0sq);
+    br_mul(&tmp3, &two, &r_sos);
+    br_mul(&tmp3, &tmp3, &h0);
+    br_add(&s_sos, &tmp1, &tmp2);
+    br_add(&s_sos, &s_sos, &tmp3);
+
+    /* t = 2*c1 - r*h0^2 */
+    br_mul(&tmp1, &two, &c1);
+    br_mul(&tmp2, &r_sos, &h0sq);
+    br_sub(&t_sos, &tmp1, &tmp2);
+
+    /* Verify degree-3 polynomial identity at 4 exact points h = 0, 1, 2, 3 */
+    for (int hi = 0; hi <= 3; hi++) {
+        BigRat hv, h2, h3, lhs, rhs, a1, a2, a3, a4, dm, dmsq;
+        br_from_i64(&hv, hi, 1);
+        br_mul(&h2, &hv, &hv);
+        br_mul(&h3, &h2, &hv);
+
+        /* lhs = -mu*h^3 + 2*(1+mu)*h^2 - (4 + c1*(1+mu))*h + 2*c1 */
+        br_mul(&a1, &neg1, &mu);
+        br_mul(&a1, &a1, &h3);
+        br_mul(&a2, &two, &opm);
+        br_mul(&a2, &a2, &h2);
+        br_mul(&a3, &c1, &opm);
+        br_add(&a3, &four, &a3);
+        br_mul(&a3, &a3, &hv);
+        br_mul(&a4, &two, &c1);
+        br_add(&lhs, &a1, &a2);
+        br_sub(&lhs, &lhs, &a3);
+        br_add(&lhs, &lhs, &a4);
+
+        /* rhs = (-mu*h + r)*(h - h0)^2 + s*h + t */
+        br_mul(&a1, &neg1, &mu);
+        br_mul(&a1, &a1, &hv);
+        br_add(&a1, &a1, &r_sos);
+        br_sub(&dm, &hv, &h0);
+        br_mul(&dmsq, &dm, &dm);
+        br_mul(&a2, &a1, &dmsq);
+        br_mul(&a3, &s_sos, &hv);
+        br_add(&rhs, &a2, &a3);
+        br_add(&rhs, &rhs, &t_sos);
+
+        if (!br_eq(&lhs, &rhs)) {
+            fprintf(stderr, "ERROR: Cubic SOS identity mismatch\n");
+            return 0;
+        }
+    }
+    if (r_sos.num.sign <= 0 || s_sos.num.sign < 0 || t_sos.num.sign <= 0) {
+        fprintf(stderr, "ERROR: Cubic SOS positivity failed\n");
+        return 0;
     }
     return 1;
 }
@@ -1124,5 +1234,5 @@ int main(int argc, char **argv) {
 
     printf("[C99 ZERO-FLOAT BigInt+Bareiss] PASS: %d All-N Lyapunov + %d Finite-N PEP = %d/46 verified.\n",
            n_all, n_fin, n_all + n_fin);
-    return (n_all + n_fin == 46) ? 0 : 1;
+    return (n_all == 5 && n_fin == 41) ? 0 : 1;
 }

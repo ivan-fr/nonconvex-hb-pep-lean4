@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use these exact rational PEP SOS certificates or Lean 4 formal proofs, please cite this work as below."
 title: "Constant Heavy-Ball Improves the Optimal Asymptotic Slope of Constant-Stepsize Gradient Descent on Nonconvex and Hypoconvex Functions"
 type: software
-version: 1.1.0
-date-released: 2026-12-17
+version: 1.2.0
+date-released: 2026-12-18
 authors:
   - family-names: "Bešević"
     given-names: "Ivan"

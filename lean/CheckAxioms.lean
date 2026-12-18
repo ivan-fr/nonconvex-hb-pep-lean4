@@ -69,15 +69,21 @@ with ZERO `sorryAx`, ZERO `Lean.ofReduceBool`, ZERO `Lean.trustCompiler`, and ZE
 #print axioms NonconvexHBPEP.conv_tvhb_f_N8_bound
 #print axioms NonconvexHBPEP.sc10_tvhb_f_N5_bound
 
--- Theorem 3: Exact N = 2 Algebraic Minimal Polynomials, Radicals, and Q[X] Irreducibility (9 + 9 = 18)
+-- Theorem 3: Exact N = 2 Algebraic Minimal Polynomials, Radicals, Unique Root Isolation (∃!), and Q[X] Irreducibility (9 + 6 + 9 = 24)
 #print axioms NonconvexHBPEP.tvhb_N2_alpha0_golden
+#print axioms NonconvexHBPEP.tvhb_N2_alpha1_root_unique
 #print axioms NonconvexHBPEP.tvhb_N2_alpha1_root
+#print axioms NonconvexHBPEP.tvhb_N2_beta0_root_unique
 #print axioms NonconvexHBPEP.tvhb_N2_beta0_root
+#print axioms NonconvexHBPEP.tvhb_N2_tau2_root_unique
 #print axioms NonconvexHBPEP.tvhb_N2_tau2_root
+#print axioms NonconvexHBPEP.obsf_N2_h1_root_unique
 #print axioms NonconvexHBPEP.obsf_N2_h1_root
+#print axioms NonconvexHBPEP.obsf_N2_tau2_root_unique
 #print axioms NonconvexHBPEP.obsf_N2_tau2_root
 #print axioms NonconvexHBPEP.obsf_N2_reciprocity
 #print axioms NonconvexHBPEP.gd_g_from_x_N2_h1_radical
+#print axioms NonconvexHBPEP.gd_g_from_x_N2_G2_root_unique
 #print axioms NonconvexHBPEP.gd_g_from_x_N2_G2_root
 
 #print axioms NonconvexHBPEP.tvhb_N2_alpha0_poly_irreducible

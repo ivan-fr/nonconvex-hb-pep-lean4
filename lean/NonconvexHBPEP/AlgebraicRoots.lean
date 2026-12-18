@@ -66,6 +66,132 @@ lemma exists_root_Ioo_of_sign_change_desc {p : ℝ → ℝ} {a b : ℝ} (hab : a
   rcases h with ⟨x, hx, hpx⟩
   exact ⟨x, hx, by linarith⟩
 
+/-- Unique root isolation on `(a, b)` for a continuous, strictly increasing function with `p a < 0 < p b`. -/
+lemma existsUnique_root_Ioo_of_strictMonoOn {p : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+    (hcont : ContinuousOn p (Set.Icc a b)) (hmono : StrictMonoOn p (Set.Icc a b))
+    (hpa : p a < 0) (hpb : 0 < p b) :
+    ∃! x : ℝ, a < x ∧ x < b ∧ p x = 0 := by
+  rcases exists_root_Ioo_of_sign_change hab hcont hpa hpb with ⟨x, hx, hpx⟩
+  refine ⟨x, ⟨hx.1, hx.2, hpx⟩, ?_⟩
+  rintro y ⟨hya, hyb, hpy⟩
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hlt' := hmono ⟨le_of_lt hya, le_of_lt hyb⟩ ⟨le_of_lt hx.1, le_of_lt hx.2⟩ hlt
+    linarith
+  · have hlt' := hmono ⟨le_of_lt hx.1, le_of_lt hx.2⟩ ⟨le_of_lt hya, le_of_lt hyb⟩ hgt
+    linarith
+
+/-- Unique root isolation on `(a, b)` for a continuous, strictly decreasing function with `p a > 0 > p b`. -/
+lemma existsUnique_root_Ioo_of_strictAntiOn {p : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+    (hcont : ContinuousOn p (Set.Icc a b)) (hanti : StrictAntiOn p (Set.Icc a b))
+    (hpa : 0 < p a) (hpb : p b < 0) :
+    ∃! x : ℝ, a < x ∧ x < b ∧ p x = 0 := by
+  rcases exists_root_Ioo_of_sign_change_desc hab hcont hpa hpb with ⟨x, hx, hpx⟩
+  refine ⟨x, ⟨hx.1, hx.2, hpx⟩, ?_⟩
+  rintro y ⟨hya, hyb, hpy⟩
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hgt' := hanti ⟨le_of_lt hya, le_of_lt hyb⟩ ⟨le_of_lt hx.1, le_of_lt hx.2⟩ hlt
+    linarith
+  · have hgt' := hanti ⟨le_of_lt hx.1, le_of_lt hx.2⟩ ⟨le_of_lt hya, le_of_lt hyb⟩ hgt
+    linarith
+
+/-- Exact algebraic divided-difference enclosure proving `StrictMonoOn` for a quartic
+`c₄ x⁴ + c₃ x³ + c₂ x² + c₁ x + c₀` on `[a, b] ⊆ [0, ∞)`. -/
+private lemma quartic_strictMonoOn_of_pos_enclosure {c₀ c₁ c₂ c₃ c₄ a b : ℝ} (ha : 0 ≤ a)
+    (hpos : 0 < (if 0 ≤ c₄ then 4 * c₄ * a ^ 3 else 4 * c₄ * b ^ 3) +
+                (if 0 ≤ c₃ then 3 * c₃ * a ^ 2 else 3 * c₃ * b ^ 2) +
+                (if 0 ≤ c₂ then 2 * c₂ * a else 2 * c₂ * b) + c₁) :
+    StrictMonoOn (fun x : ℝ => c₄ * x ^ 4 + c₃ * x ^ 3 + c₂ * x ^ 2 + c₁ * x + c₀) (Set.Icc a b) := by
+  intro x hx y hy hxy
+  have hxa : a ≤ x := hx.1
+  have hxb : x ≤ b := hx.2
+  have hya : a ≤ y := hy.1
+  have hyb : y ≤ b := hy.2
+  have hx0 : 0 ≤ x := le_trans ha hxa
+  have hy0 : 0 ≤ y := le_trans ha hya
+  have hdiff :
+      (c₄ * y ^ 4 + c₃ * y ^ 3 + c₂ * y ^ 2 + c₁ * y + c₀) -
+      (c₄ * x ^ 4 + c₃ * x ^ 3 + c₂ * x ^ 2 + c₁ * x + c₀) =
+      (y - x) * (c₄ * (y ^ 3 + y ^ 2 * x + y * x ^ 2 + x ^ 3) +
+                 c₃ * (y ^ 2 + y * x + x ^ 2) + c₂ * (y + x) + c₁) := by ring
+  have h3_lo : 4 * a ^ 3 ≤ y ^ 3 + y ^ 2 * x + y * x ^ 2 + x ^ 3 := by
+    have h1 : a ^ 3 ≤ y ^ 3 := pow_le_pow_left₀ ha hya 3
+    have h2 : a ^ 3 ≤ y ^ 2 * x := by nlinarith [pow_le_pow_left₀ ha hya 2]
+    have h3 : a ^ 3 ≤ y * x ^ 2 := by nlinarith [pow_le_pow_left₀ ha hxa 2]
+    have h4 : a ^ 3 ≤ x ^ 3 := pow_le_pow_left₀ ha hxa 3
+    linarith
+  have h3_hi : y ^ 3 + y ^ 2 * x + y * x ^ 2 + x ^ 3 ≤ 4 * b ^ 3 := by
+    have h1 : y ^ 3 ≤ b ^ 3 := pow_le_pow_left₀ hy0 hyb 3
+    have h2 : y ^ 2 * x ≤ b ^ 3 := by nlinarith [pow_le_pow_left₀ hy0 hyb 2]
+    have h3 : y * x ^ 2 ≤ b ^ 3 := by nlinarith [pow_le_pow_left₀ hx0 hxb 2]
+    have h4 : x ^ 3 ≤ b ^ 3 := pow_le_pow_left₀ hx0 hxb 3
+    linarith
+  have h2_lo : 3 * a ^ 2 ≤ y ^ 2 + y * x + x ^ 2 := by nlinarith
+  have h2_hi : y ^ 2 + y * x + x ^ 2 ≤ 3 * b ^ 2 := by nlinarith
+  have ht4 : (if 0 ≤ c₄ then 4 * c₄ * a ^ 3 else 4 * c₄ * b ^ 3) ≤
+      c₄ * (y ^ 3 + y ^ 2 * x + y * x ^ 2 + x ^ 3) := by
+    split_ifs with hc4
+    · nlinarith
+    · nlinarith
+  have ht3 : (if 0 ≤ c₃ then 3 * c₃ * a ^ 2 else 3 * c₃ * b ^ 2) ≤
+      c₃ * (y ^ 2 + y * x + x ^ 2) := by
+    split_ifs with hc3
+    · nlinarith
+    · nlinarith
+  have ht2 : (if 0 ≤ c₂ then 2 * c₂ * a else 2 * c₂ * b) ≤ c₂ * (y + x) := by
+    split_ifs with hc2
+    · nlinarith
+    · nlinarith
+  have hslope_pos : 0 < c₄ * (y ^ 3 + y ^ 2 * x + y * x ^ 2 + x ^ 3) +
+      c₃ * (y ^ 2 + y * x + x ^ 2) + c₂ * (y + x) + c₁ := by linarith
+  have hprod : 0 < (y - x) * (c₄ * (y ^ 3 + y ^ 2 * x + y * x ^ 2 + x ^ 3) +
+      c₃ * (y ^ 2 + y * x + x ^ 2) + c₂ * (y + x) + c₁) :=
+    mul_pos (sub_pos.mpr hxy) hslope_pos
+  linarith
+
+/-- Exact algebraic divided-difference enclosure proving `StrictAntiOn` for a quartic
+`c₄ x⁴ + c₃ x³ + c₂ x² + c₁ x + c₀` on `[a, b] ⊆ [0, ∞)`. -/
+private lemma quartic_strictAntiOn_of_neg_enclosure {c₀ c₁ c₂ c₃ c₄ a b : ℝ} (ha : 0 ≤ a)
+    (hneg : (if 0 ≤ c₄ then 4 * c₄ * b ^ 3 else 4 * c₄ * a ^ 3) +
+            (if 0 ≤ c₃ then 3 * c₃ * b ^ 2 else 3 * c₃ * a ^ 2) +
+            (if 0 ≤ c₂ then 2 * c₂ * b else 2 * c₂ * a) + c₁ < 0) :
+    StrictAntiOn (fun x : ℝ => c₄ * x ^ 4 + c₃ * x ^ 3 + c₂ * x ^ 2 + c₁ * x + c₀) (Set.Icc a b) := by
+  have hmono : StrictMonoOn
+      (fun x : ℝ => (-c₄) * x ^ 4 + (-c₃) * x ^ 3 + (-c₂) * x ^ 2 + (-c₁) * x + (-c₀)) (Set.Icc a b) := by
+    refine quartic_strictMonoOn_of_pos_enclosure ha ?_
+    have h4 : (if 0 ≤ c₄ then 4 * c₄ * b ^ 3 else 4 * c₄ * a ^ 3) =
+        -(if 0 ≤ -c₄ then 4 * (-c₄) * a ^ 3 else 4 * (-c₄) * b ^ 3) := by
+      by_cases hc : c₄ = 0
+      · simp [hc]
+      · split_ifs
+        · exact absurd (by linarith) hc
+        · ring
+        · ring
+        · linarith
+    have h3 : (if 0 ≤ c₃ then 3 * c₃ * b ^ 2 else 3 * c₃ * a ^ 2) =
+        -(if 0 ≤ -c₃ then 3 * (-c₃) * a ^ 2 else 3 * (-c₃) * b ^ 2) := by
+      by_cases hc : c₃ = 0
+      · simp [hc]
+      · split_ifs
+        · exact absurd (by linarith) hc
+        · ring
+        · ring
+        · linarith
+    have h2 : (if 0 ≤ c₂ then 2 * c₂ * b else 2 * c₂ * a) =
+        -(if 0 ≤ -c₂ then 2 * (-c₂) * a else 2 * (-c₂) * b) := by
+      by_cases hc : c₂ = 0
+      · simp [hc]
+      · split_ifs
+        · exact absurd (by linarith) hc
+        · ring
+        · ring
+        · linarith
+    linarith
+  intro x hx y hy hxy
+  have hlt := hmono hx hy hxy
+  linarith
+
 /-- Any integer polynomial `P : ℤ[X]` whose coefficients admit an integer Bézout combination
 equal to `1` is primitive (`P.IsPrimitive`). -/
 private lemma isPrimitive_of_bezout {P : ℤ[X]}
@@ -365,26 +491,65 @@ theorem tvhb_N2_alpha0_golden :
   have h5 : (Real.sqrt 5) ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   nlinarith [h5]
 
-/-- `TV-HB` `N = 2` stepsize `α₁` root isolation in `(1.7867, 1.7868)` of
+/-- Exact **unique** root isolation of `TV-HB` `N = 2` stepsize `α₁` in `(1.7867, 1.7868)` for
+`4 x⁴ - 26 x³ + 19 x² + 24 x + 4 = 0` (via strict monotonicity on `[1.7867, 1.7868]`). -/
+theorem tvhb_N2_alpha1_root_unique :
+    ∃! x : ℝ, (17867 / 10000 : ℝ) < x ∧ x < (17868 / 10000 : ℝ) ∧
+      4 * x ^ 4 - 26 * x ^ 3 + 19 * x ^ 2 + 24 * x + 4 = 0 := by
+  have hanti : StrictAntiOn (fun x : ℝ => 4 * x ^ 4 - 26 * x ^ 3 + 19 * x ^ 2 + 24 * x + 4)
+      (Set.Icc (17867 / 10000 : ℝ) (17868 / 10000 : ℝ)) := by
+    have h := quartic_strictAntiOn_of_neg_enclosure
+      (c₀ := 4) (c₁ := 24) (c₂ := 19) (c₃ := -26) (c₄ := 4)
+      (a := 17867 / 10000) (b := 17868 / 10000) (by norm_num) (by norm_num)
+    convert h using 1; ext x; ring
+  exact existsUnique_root_Ioo_of_strictAntiOn (by norm_num) (by fun_prop) hanti (by norm_num) (by norm_num)
+
+/-- `TV-HB` `N = 2` stepsize `α₁` root existence in `(1.7867, 1.7868)` of
 `4 x⁴ - 26 x³ + 19 x² + 24 x + 4 = 0`. -/
 theorem tvhb_N2_alpha1_root :
     ∃ x ∈ Set.Ioo (17867 / 10000 : ℝ) (17868 / 10000),
       4 * x ^ 4 - 26 * x ^ 3 + 19 * x ^ 2 + 24 * x + 4 = 0 :=
-  exists_root_Ioo_of_sign_change_desc (by norm_num) (by fun_prop) (by norm_num) (by norm_num)
+  let ⟨x, ⟨h1, h2, h3⟩, _⟩ := tvhb_N2_alpha1_root_unique; ⟨x, ⟨h1, h2⟩, h3⟩
 
-/-- `TV-HB` `N = 2` momentum `β₀` root isolation in `(0.0830, 0.0831)` of
+/-- Exact **unique** root isolation of `TV-HB` `N = 2` momentum `β₀` in `(0.0830, 0.0831)` for
+`4 x⁴ - 22 x³ - 95 x² - 4 x + 1 = 0` (via strict monotonicity on `[0.0830, 0.0831]`). -/
+theorem tvhb_N2_beta0_root_unique :
+    ∃! x : ℝ, (830 / 10000 : ℝ) < x ∧ x < (831 / 10000 : ℝ) ∧
+      4 * x ^ 4 - 22 * x ^ 3 - 95 * x ^ 2 - 4 * x + 1 = 0 := by
+  have hanti : StrictAntiOn (fun x : ℝ => 4 * x ^ 4 - 22 * x ^ 3 - 95 * x ^ 2 - 4 * x + 1)
+      (Set.Icc (830 / 10000 : ℝ) (831 / 10000 : ℝ)) := by
+    have h := quartic_strictAntiOn_of_neg_enclosure
+      (c₀ := 1) (c₁ := -4) (c₂ := -95) (c₃ := -22) (c₄ := 4)
+      (a := 830 / 10000) (b := 831 / 10000) (by norm_num) (by norm_num)
+    convert h using 1; ext x; ring
+  exact existsUnique_root_Ioo_of_strictAntiOn (by norm_num) (by fun_prop) hanti (by norm_num) (by norm_num)
+
+/-- `TV-HB` `N = 2` momentum `β₀` root existence in `(0.0830, 0.0831)` of
 `4 x⁴ - 22 x³ - 95 x² - 4 x + 1 = 0`. -/
 theorem tvhb_N2_beta0_root :
     ∃ x ∈ Set.Ioo (830 / 10000 : ℝ) (831 / 10000),
       4 * x ^ 4 - 22 * x ^ 3 - 95 * x ^ 2 - 4 * x + 1 = 0 :=
-  exists_root_Ioo_of_sign_change_desc (by norm_num) (by fun_prop) (by norm_num) (by norm_num)
+  let ⟨x, ⟨h1, h2, h3⟩, _⟩ := tvhb_N2_beta0_root_unique; ⟨x, ⟨h1, h2⟩, h3⟩
 
-/-- `TV-HB` `N = 2` exact rate `τ₂ = 1 / (2 C₂)` root isolation in `(8.0783, 8.0784)` of
+/-- Exact **unique** root isolation of `TV-HB` `N = 2` rate `τ₂ = 1 / (2 C₂)` in `(8.0783, 8.0784)` for
+`x⁴ - 14 x³ + 57 x² - 76 x + 16 = 0` (via strict monotonicity on `[8.0783, 8.0784]`). -/
+theorem tvhb_N2_tau2_root_unique :
+    ∃! x : ℝ, (80783 / 10000 : ℝ) < x ∧ x < (80784 / 10000 : ℝ) ∧
+      x ^ 4 - 14 * x ^ 3 + 57 * x ^ 2 - 76 * x + 16 = 0 := by
+  have hmono : StrictMonoOn (fun x : ℝ => x ^ 4 - 14 * x ^ 3 + 57 * x ^ 2 - 76 * x + 16)
+      (Set.Icc (80783 / 10000 : ℝ) (80784 / 10000 : ℝ)) := by
+    have h := quartic_strictMonoOn_of_pos_enclosure
+      (c₀ := 16) (c₁ := -76) (c₂ := 57) (c₃ := -14) (c₄ := 1)
+      (a := 80783 / 10000) (b := 80784 / 10000) (by norm_num) (by norm_num)
+    convert h using 1; ext x; ring
+  exact existsUnique_root_Ioo_of_strictMonoOn (by norm_num) (by fun_prop) hmono (by norm_num) (by norm_num)
+
+/-- `TV-HB` `N = 2` exact rate `τ₂ = 1 / (2 C₂)` root existence in `(8.0783, 8.0784)` of
 `x⁴ - 14 x³ + 57 x² - 76 x + 16 = 0`. -/
 theorem tvhb_N2_tau2_root :
     ∃ x ∈ Set.Ioo (80783 / 10000 : ℝ) (80784 / 10000),
       x ^ 4 - 14 * x ^ 3 + 57 * x ^ 2 - 76 * x + 16 = 0 :=
-  exists_root_Ioo_of_sign_change (by norm_num) (by fun_prop) (by norm_num) (by norm_num)
+  let ⟨x, ⟨h1, h2, h3⟩, _⟩ := tvhb_N2_tau2_root_unique; ⟨x, ⟨h1, h2⟩, h3⟩
 
 /-! ### 2. `OBS-F` (`N = 2`) Exact Minimal Polynomials & Reciprocity -/
 
@@ -397,19 +562,45 @@ def obsf_N2_tau2_poly : ℚ[X] := C 16 + C 8 * X + C 17 * X ^ 2 + C (-10) * X ^ 
 /-- Exact minimal polynomial `256 x⁴ + 64 x³ + 68 x² - 20 x + 1 ∈ ℚ[X]` of `OBS-F` `C₂★`. -/
 def obsf_N2_C2_poly : ℚ[X] := C 1 + C (-20) * X + C 68 * X ^ 2 + C 64 * X ^ 3 + C 256 * X ^ 4
 
-/-- `OBS-F` `N = 2` stepsize `h₁★` root isolation in `(1.8767, 1.8768)` of
+/-- Exact **unique** root isolation of `OBS-F` `N = 2` stepsize `h₁★` in `(1.8767, 1.8768)` for
+`4 x⁴ - 12 x³ + 9 x² - 2 = 0` (via strict monotonicity on `[1.8767, 1.8768]`). -/
+theorem obsf_N2_h1_root_unique :
+    ∃! x : ℝ, (18767 / 10000 : ℝ) < x ∧ x < (18768 / 10000 : ℝ) ∧
+      4 * x ^ 4 - 12 * x ^ 3 + 9 * x ^ 2 - 2 = 0 := by
+  have hmono : StrictMonoOn (fun x : ℝ => 4 * x ^ 4 - 12 * x ^ 3 + 9 * x ^ 2 - 2)
+      (Set.Icc (18767 / 10000 : ℝ) (18768 / 10000 : ℝ)) := by
+    have h := quartic_strictMonoOn_of_pos_enclosure
+      (c₀ := -2) (c₁ := 0) (c₂ := 9) (c₃ := -12) (c₄ := 4)
+      (a := 18767 / 10000) (b := 18768 / 10000) (by norm_num) (by norm_num)
+    convert h using 1; ext x; ring
+  exact existsUnique_root_Ioo_of_strictMonoOn (by norm_num) (by fun_prop) hmono (by norm_num) (by norm_num)
+
+/-- `OBS-F` `N = 2` stepsize `h₁★` root existence in `(1.8767, 1.8768)` of
 `4 x⁴ - 12 x³ + 9 x² - 2 = 0`. -/
 theorem obsf_N2_h1_root :
     ∃ x ∈ Set.Ioo (18767 / 10000 : ℝ) (18768 / 10000),
       4 * x ^ 4 - 12 * x ^ 3 + 9 * x ^ 2 - 2 = 0 :=
-  exists_root_Ioo_of_sign_change (by norm_num) (by fun_prop) (by norm_num) (by norm_num)
+  let ⟨x, ⟨h1, h2, h3⟩, _⟩ := obsf_N2_h1_root_unique; ⟨x, ⟨h1, h2⟩, h3⟩
 
-/-- `OBS-F` `N = 2` exact rate `τ₂★` root isolation in `(7.5819, 7.5820)` of
+/-- Exact **unique** root isolation of `OBS-F` `N = 2` rate `τ₂★` in `(7.5819, 7.5820)` for
+`x⁴ - 10 x³ + 17 x² + 8 x + 16 = 0` (via strict monotonicity on `[7.5819, 7.5820]`). -/
+theorem obsf_N2_tau2_root_unique :
+    ∃! x : ℝ, (75819 / 10000 : ℝ) < x ∧ x < (75820 / 10000 : ℝ) ∧
+      x ^ 4 - 10 * x ^ 3 + 17 * x ^ 2 + 8 * x + 16 = 0 := by
+  have hmono : StrictMonoOn (fun x : ℝ => x ^ 4 - 10 * x ^ 3 + 17 * x ^ 2 + 8 * x + 16)
+      (Set.Icc (75819 / 10000 : ℝ) (75820 / 10000 : ℝ)) := by
+    have h := quartic_strictMonoOn_of_pos_enclosure
+      (c₀ := 16) (c₁ := 8) (c₂ := 17) (c₃ := -10) (c₄ := 1)
+      (a := 75819 / 10000) (b := 75820 / 10000) (by norm_num) (by norm_num)
+    convert h using 1; ext x; ring
+  exact existsUnique_root_Ioo_of_strictMonoOn (by norm_num) (by fun_prop) hmono (by norm_num) (by norm_num)
+
+/-- `OBS-F` `N = 2` exact rate `τ₂★` root existence in `(7.5819, 7.5820)` of
 `x⁴ - 10 x³ + 17 x² + 8 x + 16 = 0`. -/
 theorem obsf_N2_tau2_root :
     ∃ x ∈ Set.Ioo (75819 / 10000 : ℝ) (75820 / 10000),
       x ^ 4 - 10 * x ^ 3 + 17 * x ^ 2 + 8 * x + 16 = 0 :=
-  exists_root_Ioo_of_sign_change (by norm_num) (by fun_prop) (by norm_num) (by norm_num)
+  let ⟨x, ⟨h1, h2, h3⟩, _⟩ := obsf_N2_tau2_root_unique; ⟨x, ⟨h1, h2⟩, h3⟩
 
 /-- Exact algebraic reciprocity between `τ₂★` and `C₂★ = 1 / (2 τ₂★)` for `OBS-F` (`N = 2`):
 `τ⁴ - 10 τ³ + 17 τ² + 8 τ + 16 = 0` iff `256 C⁴ + 64 C³ + 68 C² - 20 C + 1 = 0`. -/
@@ -462,12 +653,25 @@ theorem gd_g_from_x_N2_h1_radical :
   rw [hcalc, hr2, hs2]
   ring
 
-/-- `GD g_from_x` `N = 2` exact optimal rate `G₂★` root isolation in `(0.06202, 0.06203)` of
+/-- Exact **unique** root isolation of `GD g_from_x` `N = 2` rate `G₂★` in `(0.06202, 0.06203)` for
+`x⁴ - 2 x² - 16 x + 1 = 0` (via strict monotonicity on `[0.06202, 0.06203]`). -/
+theorem gd_g_from_x_N2_G2_root_unique :
+    ∃! x : ℝ, (6202 / 100000 : ℝ) < x ∧ x < (6203 / 100000 : ℝ) ∧
+      x ^ 4 - 2 * x ^ 2 - 16 * x + 1 = 0 := by
+  have hanti : StrictAntiOn (fun x : ℝ => x ^ 4 - 2 * x ^ 2 - 16 * x + 1)
+      (Set.Icc (6202 / 100000 : ℝ) (6203 / 100000 : ℝ)) := by
+    have h := quartic_strictAntiOn_of_neg_enclosure
+      (c₀ := 1) (c₁ := -16) (c₂ := -2) (c₃ := 0) (c₄ := 1)
+      (a := 6202 / 100000) (b := 6203 / 100000) (by norm_num) (by norm_num)
+    convert h using 1; ext x; ring
+  exact existsUnique_root_Ioo_of_strictAntiOn (by norm_num) (by fun_prop) hanti (by norm_num) (by norm_num)
+
+/-- `GD g_from_x` `N = 2` exact optimal rate `G₂★` root existence in `(0.06202, 0.06203)` of
 `x⁴ - 2 x² - 16 x + 1 = 0`. -/
 theorem gd_g_from_x_N2_G2_root :
     ∃ x ∈ Set.Ioo (6202 / 100000 : ℝ) (6203 / 100000),
       x ^ 4 - 2 * x ^ 2 - 16 * x + 1 = 0 :=
-  exists_root_Ioo_of_sign_change_desc (by norm_num) (by fun_prop) (by norm_num) (by norm_num)
+  let ⟨x, ⟨h1, h2, h3⟩, _⟩ := gd_g_from_x_N2_G2_root_unique; ⟨x, ⟨h1, h2⟩, h3⟩
 
 /-! ### 4. Pure-Kernel Exact Irreducibility Theorems over `ℚ[X]` (All 9 Minimal Polynomials) -/
 

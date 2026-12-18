@@ -1,4 +1,4 @@
-name: Four-Chain Zero-Float PEP Verification
+name: Four-Chain Zero-Float PEP Verification (v1.2.0)
 
 on:
   push:
@@ -16,8 +16,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify all 46 certificates, Lean 4 sync, and LaTeX paper sync
+      - name: Verify all 46 certificates, Lean 4 structural sync, and LaTeX paper sync
         run: python3 python/verify_pep_sos.py --check-lean --check-paper
+      - name: Negative tamper regression suite (Python forged N=2, manifest bijection, Lean & paper sync)
+        run: python3 python/test_negative_verifiers.py --chains python
 
   c99:
     name: Strict C99 Zero-Float BigInt/Bareiss Verifier
@@ -28,6 +30,8 @@ jobs:
         run: gcc -std=c99 -O2 -Wall -Wextra -Werror c99/verify_pep_sos.c -o /tmp/verify_pep_sos
       - name: Verify all 46 certificates
         run: /tmp/verify_pep_sos data
+      - name: Negative tamper regression suite (C99 forged N=2 rejection)
+        run: python3 python/test_negative_verifiers.py --chains c99 --c99-bin /tmp/verify_pep_sos
 
   julia:
     name: Julia Zero-Float Rational{BigInt} Verifier
@@ -39,6 +43,8 @@ jobs:
           version: "1.11"
       - name: Verify all 46 certificates
         run: julia --startup-file=no julia/verify_pep_sos.jl data
+      - name: Negative tamper regression suite (Julia forged N=2 rejection)
+        run: python3 python/test_negative_verifiers.py --chains julia
 
   lean:
     name: Pure-Kernel Lean 4.37.0 + Mathlib v4.37.0
@@ -67,7 +73,7 @@ jobs:
               out,
               flags=re.S,
           )
-          assert len(entries) == 67, f"Expected 67 theorems in CheckAxioms, got {len(entries)}"
+          assert len(entries) == 73, f"Expected 73 theorems in CheckAxioms, got {len(entries)}"
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for name, raw in entries:
               axioms = {a.strip() for a in raw.split(",") if a.strip()}
@@ -95,14 +101,14 @@ jobs:
                       i += 1
               return "".join(out_chars)
 
-          forbidden = re.compile(r"\b(sorry|admit|axiom|native_decide|unsafe|implemented_by)\b")
+          forbidden = re.compile(r"\b(sorry|admit|axiom|native_decide|bv_decide|unsafe|implemented_by)\b")
           for p in sorted(pathlib.Path(".").rglob("*.lean")):
               if ".lake" in p.parts:
                   continue
               code = strip_comments(p.read_text())
               m = forbidden.search(code)
               assert m is None, f"Forbidden token '{m.group(0)}' in {p}"
-          print(f"[LEAN AUDIT] PASS: {len(entries)}/67 theorems strictly in {sorted(allowed)}, zero forbidden tokens.")
+          print(f"[LEAN AUDIT] PASS: {len(entries)}/73 theorems strictly in {sorted(allowed)}, zero forbidden tokens.")
           PY
 
   paper:
